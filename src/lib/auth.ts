@@ -126,3 +126,24 @@ export async function createWsConsoleToken(serverId: string): Promise<{
     expiresAt,
   };
 }
+
+export async function createRestUploadToken(): Promise<{
+  token: string;
+  expiresAt: number;
+}> {
+  const secret = getBackendSecret();
+  if (!secret) {
+    throw new Error("BACKEND_API_SECRET is not configured");
+  }
+  const expiresAt = Date.now() + 5 * 60 * 1000; // 5 minutes
+  const payload = {
+    sub: "rest-api",
+    exp: expiresAt,
+  };
+  const payloadB64 = toBase64Url(new TextEncoder().encode(JSON.stringify(payload)));
+  const sigB64 = await hmacSha256Base64Url(secret, payloadB64);
+  return {
+    token: `${payloadB64}.${sigB64}`,
+    expiresAt,
+  };
+}

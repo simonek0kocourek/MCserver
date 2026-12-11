@@ -13,6 +13,7 @@ export interface McServer {
   name: string;
   software: ServerSoftware;
   mcVersion: string;
+  loaderVersion?: string | null;
   buildInfo: string;
   neoforgeVersion?: string | null;
   ramMb: number;
@@ -92,4 +93,51 @@ export interface InstalledModItem {
 export interface WhitelistEntry {
   uuid: string;
   name: string;
+}
+
+export interface LoaderVersionOption {
+  version: string;
+  label: string;
+  stable: boolean;
+}
+
+export interface MrpackPreview {
+  name: string;
+  versionId: string;
+  summary: string;
+  mcVersion: string;
+  software: ServerSoftware;
+  loaderVersion: string | null;
+  warning: string | null;
+  totalFiles: number;
+  serverFilesCount: number;
+  optionalServerFilesCount: number;
+  skippedClientCount: number;
+  overrideFilesCount: number;
+  serverFiles: {
+    path: string;
+    fileName: string;
+    serverEnv: string;
+    clientEnv: string;
+    optional: boolean;
+    fileSize: number;
+  }[];
+  skippedClientFiles: {
+    path: string;
+    fileName: string;
+    reason: string;
+  }[];
+}
+
+export interface MrpackImportResult {
+  name: string;
+  importedCount: number;
+  skippedClientCount: number;
+  failedCount: number;
+  overridesCount: number;
+  skippedClientFiles: {
+    path: string;
+    fileName: string;
+    reason: string;
+  }[];
 }
