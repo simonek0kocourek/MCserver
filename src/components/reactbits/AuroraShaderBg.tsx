@@ -71,18 +71,18 @@ void main() {
   vec3 deepMoss = vec3(0.025, 0.14, 0.10);
 
   vec3 col = baseObsidian;
-  col += deepMoss * (0.28 + 0.35 * n3) * mix(0.35, 1.0, edgeMask);
-  col += emeraldCore * pow(ribbon1, 2.3) * 0.16 * mix(0.22, 1.0, edgeMask);
-  col += tealGlow * pow(ribbon2, 2.5) * 0.12 * mix(0.22, 1.0, edgeMask);
+  col += deepMoss * (0.34 + 0.42 * n3) * mix(0.65, 1.0, edgeMask);
+  col += emeraldCore * pow(ribbon1, 2.0) * 0.28 * mix(0.65, 1.0, edgeMask);
+  col += tealGlow * pow(ribbon2, 2.2) * 0.22 * mix(0.65, 1.0, edgeMask);
 
-  // Subtle top-right accent glow (doesn't wash out center typography)
-  float cornerGlow = exp(-pow(length(uv - vec2(0.86, 0.92)) * 1.6, 2.0)) * 0.12;
+  // Subtle top-right accent glow
+  float cornerGlow = exp(-pow(length(uv - vec2(0.84, 0.90)) * 1.55, 2.0)) * 0.16;
   col += emeraldCore * cornerGlow;
 
-  // Subtle architectural grid lines so liquid glass distortion visibly refracts crisp geometry
+  // Crisp architectural grid lines so liquid glass distortion visibly refracts moving light
   vec2 gridUv = fract(uv * vec2(26.0, 15.0));
-  float gridLine = (smoothstep(0.975, 1.0, gridUv.x) + smoothstep(0.975, 1.0, gridUv.y)) * 0.045;
-  col += vec3(0.18, 0.92, 0.54) * gridLine * mix(0.45, 1.0, edgeMask);
+  float gridLine = (smoothstep(0.972, 1.0, gridUv.x) + smoothstep(0.972, 1.0, gridUv.y)) * 0.085;
+  col += vec3(0.20, 0.94, 0.56) * gridLine * mix(0.75, 1.0, edgeMask);
 
   float grain = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) * 0.008;
   col += grain;
@@ -245,7 +245,7 @@ export default function AuroraShaderBg() {
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-0 bg-[radial-gradient(ellipse_at_50%_30%,rgba(9,11,15,0.42)_0%,rgba(9,11,15,0.78)_100%)]"
+        className="pointer-events-none fixed inset-0 z-0 bg-[radial-gradient(ellipse_at_50%_30%,rgba(9,11,15,0.10)_0%,rgba(9,11,15,0.28)_100%)]"
       />
     </>
   );
