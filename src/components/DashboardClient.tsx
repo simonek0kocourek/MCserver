@@ -22,7 +22,6 @@ import {
   Play,
   Plus,
   RotateCw,
-  Settings,
   Skull,
   Sliders,
   Sparkles,
@@ -328,7 +327,7 @@ export default function DashboardClient() {
         <AuroraShaderBg />
 
         {/* Left Slim Icon Rail (Modrinth App Style, 68px wide) */}
-        <aside className="sticky top-0 z-30 hidden h-screen w-[68px] shrink-0 flex-col items-center justify-between border-r border-white/[0.06] bg-[#0D1015]/70 py-4 backdrop-blur-2xl lg:flex">
+        <aside className="sticky top-0 z-30 hidden h-screen w-[68px] shrink-0 flex-col items-center justify-between border-r border-white/[0.08] bg-[#0B0D12]/86 py-4 backdrop-blur-2xl lg:flex">
           <div className="flex flex-col items-center gap-3">
             <div
               title="play.sim0nek.com"
@@ -390,25 +389,11 @@ export default function DashboardClient() {
           </div>
 
           <div className="flex flex-col items-center gap-2">
-            {activeServer && (
-              <button
-                type="button"
-                title="Server Options"
-                onClick={() => setActiveTab("options")}
-                className={`flex h-10 w-10 items-center justify-center rounded-xl transition ${
-                  activeTab === "options"
-                    ? "bg-white/[0.12] text-white"
-                    : "text-zinc-400 hover:bg-white/[0.06] hover:text-white"
-                }`}
-              >
-                <Settings className="h-4.5 w-4.5" />
-              </button>
-            )}
             <button
               type="button"
               title="Sign out"
               onClick={handleLogout}
-              className="flex h-10 w-10 items-center justify-center rounded-xl text-zinc-400 transition hover:bg-red-500/15 hover:text-red-300"
+              className="flex h-10 w-10 items-center justify-center rounded-xl text-[#9AA6B8] transition hover:bg-red-500/15 hover:text-red-300"
             >
               <LogOut className="h-4 w-4" />
             </button>
@@ -597,14 +582,14 @@ export default function DashboardClient() {
                         {renderMcMotdPreview(activeServer.motd || activeServer.name)}
                       </div>
 
-                      {/* Clean Borderless Metadata Strip (Zero Outlined Pills) */}
-                      <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-medium text-zinc-400">
+                      {/* Clean Borderless Metadata Strip (Zero Outlined Pills, High Contrast) */}
+                      <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-medium text-[#CBD5E1]">
                         <span className="inline-flex items-center gap-1.5">
-                          <Gamepad2 className="h-3.5 w-3.5 text-zinc-400" />
+                          <Gamepad2 className="h-3.5 w-3.5 text-[#9AA6B8]" />
                           Minecraft {activeServer.mcVersion}
                         </span>
                         <span className="inline-flex items-center gap-1.5 capitalize">
-                          <Box className="h-3.5 w-3.5 text-zinc-400" />
+                          <Box className="h-3.5 w-3.5 text-[#9AA6B8]" />
                           {activeServer.software}
                           {activeServer.loaderVersion &&
                           activeServer.software !== "vanilla"
@@ -614,19 +599,19 @@ export default function DashboardClient() {
                         <button
                           type="button"
                           onClick={() => void handleCopyAddress(activeServer)}
-                          className="inline-flex items-center gap-1.5 transition hover:text-[#6EE7A8]"
+                          className="inline-flex items-center gap-1.5 text-[#E2E8F0] transition hover:text-[#6EE7A8]"
                           title="Click to copy server address"
                         >
-                          <Link2 className="h-3.5 w-3.5 text-zinc-400" />
+                          <Link2 className="h-3.5 w-3.5 text-[#9AA6B8]" />
                           <span>{activeServer.address}</span>
                           {copiedId === activeServer.id ? (
                             <Check className="h-3.5 w-3.5 text-[#1BD96A]" />
                           ) : (
-                            <Copy className="h-3 w-3 opacity-60" />
+                            <Copy className="h-3 w-3 opacity-75" />
                           )}
                         </button>
                         <span className="inline-flex items-center gap-1.5">
-                          <Clock className="h-3.5 w-3.5 text-zinc-400" />
+                          <Clock className="h-3.5 w-3.5 text-[#9AA6B8]" />
                           {isRunningOrStarting
                             ? formatUptime(activeServer.startedAt, nowMs)
                             : activeServer.status === "crashed"
@@ -711,20 +696,11 @@ export default function DashboardClient() {
                         Start
                       </button>
                     )}
-
-                    <button
-                      type="button"
-                      title="Server Options"
-                      onClick={() => setActiveTab("options")}
-                      className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/[0.06] text-zinc-300 transition hover:bg-white/[0.12] hover:text-white"
-                    >
-                      <Settings className="h-4 w-4" />
-                    </button>
                   </div>
                 </div>
 
-                {/* Horizontal Soft-Filled Modrinth Navigation Bar */}
-                <div className="inline-flex flex-wrap items-center gap-1 rounded-full bg-white/[0.04] p-1 backdrop-blur-md">
+                {/* Horizontal Soft-Filled Modrinth Navigation Bar (High Contrast Dark Glass) */}
+                <div className="inline-flex flex-wrap items-center gap-1 rounded-full border border-white/[0.08] bg-[#0B0E14]/86 p-1 backdrop-blur-xl">
                   {navTabs.map((tab) => {
                     const Icon = tab.icon;
                     const active = activeTab === tab.id;
@@ -735,8 +711,8 @@ export default function DashboardClient() {
                         onClick={() => setActiveTab(tab.id)}
                         className={`inline-flex items-center gap-2 rounded-full px-4 py-2 font-display text-xs font-semibold transition ${
                           active
-                            ? "bg-[#1BD96A]/20 text-[#6EE7A8]"
-                            : "text-zinc-400 hover:text-zinc-100"
+                            ? "bg-[#1BD96A]/22 text-[#86EFAC]"
+                            : "text-[#D0D7E2] hover:bg-white/[0.06] hover:text-white"
                         }`}
                       >
                         <Icon className="h-3.5 w-3.5" />
@@ -939,7 +915,7 @@ export default function DashboardClient() {
 
         {/* Right Online Players Rail (Modrinth App Style, visible on xl+) */}
         {activeServer && (
-          <aside className="sticky top-0 z-20 hidden h-screen w-64 shrink-0 flex-col justify-between border-l border-white/[0.06] bg-[#0D1015]/60 p-4 backdrop-blur-2xl xl:flex">
+          <aside className="sticky top-0 z-20 hidden h-screen w-64 shrink-0 flex-col justify-between border-l border-white/[0.08] bg-[#0B0D12]/82 p-4 backdrop-blur-2xl xl:flex">
             <div className="space-y-4">
               <div className="flex items-center justify-between px-1">
                 <div className="flex items-center gap-2">

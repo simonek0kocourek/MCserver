@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -15,6 +15,7 @@ import {
   Search,
   Trash2,
   Upload,
+  X,
 } from "lucide-react";
 import AnimatedContent from "@/components/reactbits/AnimatedContent";
 import GlassSurface from "@/components/reactbits/GlassSurface";
@@ -34,6 +35,7 @@ function formatSize(bytes: number): string {
 export default function ModsTab({ server }: { server: McServer }) {
   const [subTab, setSubTab] = useState<"browse" | "installed" | "mrpack">("browse");
   const [query, setQuery] = useState("");
+  const [installedQuery, setInstalledQuery] = useState("");
   const [hits, setHits] = useState<ModrinthHit[]>([]);
   const [searching, setSearching] = useState(false);
   const [installed, setInstalled] = useState<InstalledModItem[]>([]);
@@ -108,6 +110,7 @@ export default function ModsTab({ server }: { server: McServer }) {
   useEffect(() => {
     setHits([]);
     setInstalled([]);
+    setInstalledQuery("");
     setFeedback(null);
     setMrpackFile(null);
     setPackPreview(null);
@@ -116,6 +119,17 @@ export default function ModsTab({ server }: { server: McServer }) {
       void runSearch("");
     }
   }, [server.id, isVanilla, loadInstalled, runSearch]);
+
+  const filteredInstalled = useMemo(() => {
+    const q = installedQuery.trim().toLowerCase();
+    if (!q) return installed;
+    return installed.filter(
+      (item) =>
+        item.title.toLowerCase().includes(q) ||
+        item.fileName.toLowerCase().includes(q) ||
+        (item.versionNumber || "").toLowerCase().includes(q)
+    );
+  }, [installed, installedQuery]);
 
   async function handleInstall(hit: ModrinthHit) {
     setInstallingId(hit.projectId);
@@ -475,93 +489,129 @@ export default function ModsTab({ server }: { server: McServer }) {
       )}
 
       {subTab === "installed" && (
-        <GlassSurface interactive={false}>
-          {loadingInstalled ? (
-            <div className="p-8 text-center font-mono text-xs text-zinc-500">
-              Scanning /{folderName}...
-            </div>
-          ) : installed.length === 0 ? (
-            <div className="p-10 text-center text-sm text-zinc-500">
-              No JAR files found in /{folderName}. Browse Modrinth or import a{" "}
-              <code className="text-[#6EE7A8]">.mrpack</code> file.
-            </div>
-          ) : (
-            <div className="divide-y divide-white/[0.06]">
-              {installed.map((item) => {
-                const busy = busyFile === item.fileName;
-                return (
-                  <div
-                    key={item.fileName}
-                    className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 transition hover:bg-white/[0.02]"
+        <div className="space-y-3">
+          {!loadingInstalled && installed.length > 0 && (
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="relative flex-1 min-w-[220px]">
+                <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9AA6B8]" />
+                <input
+                  type="text"
+                  value={installedQuery}
+                  onChange={(e) => setInstalledQuery(e.target.value)}
+                  placeholder={`Search ${installed.length} installed ${server.software === "paper" ? "plugins" : "mods"}...`}
+                  className="w-full rounded-xl border border-white/[0.08] bg-[#0D1016]/85 py-2.5 pl-11 pr-9 text-sm text-white placeholder:text-[#7E8A9C] focus:border-[#1BD96A]/70 focus:outline-none"
+                />
+                {installedQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setInstalledQuery("")}
+                    aria-label="Clear search"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1 text-[#9AA6B8] hover:text-white"
                   >
-                    <div className="flex min-w-0 items-center gap-3">
-                      {item.iconUrl ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={item.iconUrl}
-                          alt={item.title}
-                          className="h-10 w-10 shrink-0 rounded-xl border border-white/[0.08] object-cover"
-                        />
-                      ) : (
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-[#16181C] text-zinc-500">
-                          <Package className="h-4 w-4" />
-                        </div>
-                      )}
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2">
-                          <span
-                            className={`truncate font-display text-sm font-semibold ${
-                              item.enabled ? "text-white" : "text-zinc-500 line-through"
-                            }`}
-                          >
-                            {item.title}
-                          </span>
-                          {item.versionNumber && (
-                            <span className="rounded-md bg-[#16181C] px-2 py-0.5 font-mono text-[10px] text-zinc-400">
-                              {item.versionNumber}
-                            </span>
-                          )}
-                          {item.isDependency && (
-                            <span className="rounded-md bg-sky-500/15 px-2 py-0.5 font-mono text-[10px] text-sky-300">
-                              dependency
-                            </span>
-                          )}
-                        </div>
-                        <div className="truncate font-mono text-[11px] text-zinc-500">
-                          {item.fileName} &middot; {formatSize(item.sizeBytes)}
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        disabled={busy}
-                        onClick={() => void handleToggle(item.fileName)}
-                        className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 font-mono text-xs transition ${
-                          item.enabled
-                            ? "bg-[#1BD96A]/15 text-[#6EE7A8] hover:bg-[#1BD96A]/25"
-                            : "bg-white/[0.06] text-zinc-400 hover:text-zinc-200"
-                        }`}
-                      >
-                        <Power className="h-3.5 w-3.5" />
-                        {item.enabled ? "Enabled" : "Disabled"}
-                      </button>
-                      <button
-                        type="button"
-                        disabled={busy}
-                        onClick={() => void handleDelete(item.fileName)}
-                        className="inline-flex items-center gap-1 rounded-xl bg-red-500/15 px-3 py-1.5 font-mono text-xs text-red-300 transition hover:bg-red-500/25"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+              <span className="font-mono text-xs text-[#A3B0C2]">
+                {filteredInstalled.length} / {installed.length} shown
+              </span>
             </div>
           )}
-        </GlassSurface>
+
+          <GlassSurface interactive={false}>
+            {loadingInstalled ? (
+              <div className="flex items-center justify-center gap-2 p-10 font-mono text-xs text-[#A3B0C2]">
+                <Loader2 className="h-4 w-4 animate-spin text-[#1BD96A]" />
+                Scanning /{folderName} &amp; syncing Modrinth icons...
+              </div>
+            ) : installed.length === 0 ? (
+              <div className="p-10 text-center text-sm text-[#A3B0C2]">
+                No JAR files found in /{folderName}. Browse Modrinth or import a{" "}
+                <code className="text-[#6EE7A8]">.mrpack</code> file.
+              </div>
+            ) : filteredInstalled.length === 0 ? (
+              <div className="p-10 text-center text-sm text-[#A3B0C2]">
+                No installed {server.software === "paper" ? "plugins" : "mods"} match{" "}
+                <span className="font-mono text-white">&ldquo;{installedQuery}&rdquo;</span>.
+              </div>
+            ) : (
+              <div className="divide-y divide-white/[0.07]">
+                {filteredInstalled.map((item) => {
+                  const busy = busyFile === item.fileName;
+                  return (
+                    <div
+                      key={item.fileName}
+                      className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 transition hover:bg-white/[0.03]"
+                    >
+                      <div className="flex min-w-0 items-center gap-3">
+                        {item.iconUrl ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={item.iconUrl}
+                            alt={item.title}
+                            className="h-10 w-10 shrink-0 rounded-xl border border-white/[0.1] bg-[#111317] object-cover"
+                          />
+                        ) : (
+                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-[#16181C] text-[#9AA6B8]">
+                            <Package className="h-4 w-4" />
+                          </div>
+                        )}
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2">
+                            <span
+                              className={`truncate font-display text-sm font-semibold ${
+                                item.enabled ? "text-white" : "text-zinc-500 line-through"
+                              }`}
+                            >
+                              {item.title}
+                            </span>
+                            {item.versionNumber && (
+                              <span className="rounded-md bg-white/[0.07] px-2 py-0.5 font-mono text-[10px] text-[#CBD5E1]">
+                                {item.versionNumber}
+                              </span>
+                            )}
+                            {item.isDependency && (
+                              <span className="rounded-md bg-sky-500/15 px-2 py-0.5 font-mono text-[10px] text-sky-300">
+                                dependency
+                              </span>
+                            )}
+                          </div>
+                          <div className="truncate font-mono text-[11px] text-[#9AA6B8]">
+                            {item.fileName} &middot; {formatSize(item.sizeBytes)}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => void handleToggle(item.fileName)}
+                          className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 font-mono text-xs transition ${
+                            item.enabled
+                              ? "bg-[#1BD96A]/18 text-[#86EFAC] hover:bg-[#1BD96A]/28"
+                              : "bg-white/[0.07] text-[#A3B0C2] hover:text-white"
+                          }`}
+                        >
+                          <Power className="h-3.5 w-3.5" />
+                          {item.enabled ? "Enabled" : "Disabled"}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => void handleDelete(item.fileName)}
+                          className="inline-flex items-center gap-1 rounded-xl bg-red-500/15 px-3 py-1.5 font-mono text-xs text-red-300 transition hover:bg-red-500/25"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </GlassSurface>
+        </div>
       )}
 
       {subTab === "mrpack" && (

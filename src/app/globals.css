@@ -190,6 +190,21 @@ input[type="range"].modrinth-slider::-moz-range-thumb {
   animation: rb-aurora 14s ease-in-out infinite;
 }
 
+@keyframes rb-beam {
+  0% {
+    background-position: 0% 50%;
+  }
+  100% {
+    background-position: 200% 50%;
+  }
+}
+
+.rb-progress-beam {
+  background: linear-gradient(90deg, #16b357 0%, #1bd96a 40%, #5eead4 65%, #1bd96a 100%);
+  background-size: 200% 100%;
+  animation: rb-beam 3.2s linear infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .rb-shiny-text,
   .rb-blur-word,

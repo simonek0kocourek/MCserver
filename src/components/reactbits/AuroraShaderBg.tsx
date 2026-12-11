@@ -61,21 +61,25 @@ void main() {
   float ribbon1 = smoothstep(-0.15, 0.75, sin(p.x * 2.4 + n1 * 2.2 + t * 1.4) * 0.5 + n3 * 0.65);
   float ribbon2 = smoothstep(-0.1, 0.85, cos(p.y * 2.8 - n2 * 2.1 - t * 1.1) * 0.5 + n1 * 0.55);
 
-  vec3 baseObsidian = vec3(0.032, 0.038, 0.048);
-  vec3 emeraldCore = vec3(0.06, 0.78, 0.42);
-  vec3 tealGlow = vec3(0.04, 0.46, 0.55);
-  vec3 deepMoss = vec3(0.04, 0.22, 0.16);
+  // Keep center workspace deep & dark while letting aurora glow breathe toward edges
+  float radial = length(p * vec2(0.85, 1.05));
+  float edgeMask = smoothstep(0.08, 0.92, radial);
+
+  vec3 baseObsidian = vec3(0.028, 0.032, 0.041);
+  vec3 emeraldCore = vec3(0.05, 0.72, 0.40);
+  vec3 tealGlow = vec3(0.03, 0.42, 0.52);
+  vec3 deepMoss = vec3(0.025, 0.14, 0.10);
 
   vec3 col = baseObsidian;
-  col += deepMoss * (0.45 + 0.55 * n3);
-  col += emeraldCore * pow(ribbon1, 2.1) * 0.34;
-  col += tealGlow * pow(ribbon2, 2.4) * 0.24;
+  col += deepMoss * (0.28 + 0.35 * n3) * mix(0.35, 1.0, edgeMask);
+  col += emeraldCore * pow(ribbon1, 2.3) * 0.16 * mix(0.22, 1.0, edgeMask);
+  col += tealGlow * pow(ribbon2, 2.5) * 0.12 * mix(0.22, 1.0, edgeMask);
 
-  // Soft top-center ambient lift + subtle vignette
-  float topGlow = exp(-pow((uv.y - 0.92) * 1.8, 2.0)) * 0.14;
-  col += emeraldCore * topGlow;
+  // Subtle top-right accent glow (doesn't wash out center typography)
+  float cornerGlow = exp(-pow(length(uv - vec2(0.86, 0.92)) * 1.6, 2.0)) * 0.12;
+  col += emeraldCore * cornerGlow;
 
-  float grain = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) * 0.014;
+  float grain = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) * 0.010;
   col += grain;
 
   fragColor = vec4(col, 1.0);
@@ -221,10 +225,16 @@ export default function AuroraShaderBg() {
   }
 
   return (
-    <canvas
-      ref={canvasRef}
-      aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-0 h-full w-full"
-    />
+    <>
+      <canvas
+        ref={canvasRef}
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-0 h-full w-full"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-0 bg-[radial-gradient(ellipse_at_50%_30%,rgba(9,11,15,0.42)_0%,rgba(9,11,15,0.78)_100%)]"
+      />
+    </>
   );
 }
