@@ -13,7 +13,16 @@ import {
   Wifi,
   WifiOff,
 } from "lucide-react";
+import AnimatedContent from "@/components/reactbits/AnimatedContent";
+import SpotlightCard from "@/components/reactbits/SpotlightCard";
 import type { ConsoleLogEntry, McServer, ServerStatus } from "@/lib/types";
+
+const QUICK_COMMANDS = [
+  { label: "save-all", cmd: "save-all" },
+  { label: "list", cmd: "list" },
+  { label: "day", cmd: "time set day" },
+  { label: "clear weather", cmd: "weather clear" },
+];
 
 function getLogLineClass(line: string): string {
   if (/\[mc-agent ERROR\]|ERROR|Exception|FATAL/i.test(line)) {
@@ -23,10 +32,10 @@ function getLogLineClass(line: string): string {
     return "text-amber-300";
   }
   if (line.startsWith("> ")) {
-    return "text-sky-300 font-medium";
+    return "text-[#6EE7A8] font-medium";
   }
   if (line.startsWith("[mc-agent]")) {
-    return "text-emerald-300";
+    return "text-[#1BD96A]";
   }
   return "text-zinc-300";
 }
@@ -223,46 +232,57 @@ export default function ConsoleTab({
   const canSendCommands = server.status === "running" || server.status === "starting";
 
   return (
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-      {/* Terminal Area */}
-      <div className="flex flex-col overflow-hidden rounded-xl border border-[#232A38] bg-[#0B0D11] lg:col-span-9">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#232A38] bg-[#12161D] px-4 py-2.5">
-          <div className="flex items-center gap-2">
-            <Terminal className="h-4 w-4 text-amber-400" />
-            <span className="font-mono text-xs font-medium text-zinc-200">
-              Live Stream Console
+    <AnimatedContent className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+      {/* Terminal Window */}
+      <div className="flex flex-col overflow-hidden rounded-2xl border border-white/[0.06] bg-[#111317] shadow-lg lg:col-span-9">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] bg-[#22252B] px-4 py-3">
+          <div className="flex items-center gap-2.5">
+            <Terminal className="h-4 w-4 text-[#1BD96A]" />
+            <span className="font-display text-xs font-semibold text-zinc-100">
+              Console
             </span>
             {wsState === "connected" ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 font-mono text-[10px] text-emerald-400">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#1BD96A]/30 bg-[#1BD96A]/10 px-2.5 py-0.5 font-mono text-[10px] font-medium text-[#6EE7A8]">
                 <Wifi className="h-3 w-3" />
-                WSS Connected
+                Live WSS
               </span>
             ) : wsState === "connecting" ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 font-mono text-[10px] text-amber-300">
+              <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2.5 py-0.5 font-mono text-[10px] text-amber-300">
                 Connecting...
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1 rounded-full bg-red-500/15 px-2 py-0.5 font-mono text-[10px] text-red-400">
+              <span className="inline-flex items-center gap-1 rounded-full bg-red-500/15 px-2.5 py-0.5 font-mono text-[10px] text-red-400">
                 <WifiOff className="h-3 w-3" />
                 Reconnecting
               </span>
             )}
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {canSendCommands &&
+              QUICK_COMMANDS.map((chip) => (
+                <button
+                  key={chip.label}
+                  type="button"
+                  onClick={() => void sendCommandText(chip.cmd)}
+                  className="hidden rounded-lg border border-white/[0.06] bg-[#16181C] px-2.5 py-1 font-mono text-[10px] text-zinc-300 transition hover:border-[#1BD96A]/40 hover:text-[#6EE7A8] sm:inline-flex"
+                >
+                  /{chip.label}
+                </button>
+              ))}
             <label className="flex cursor-pointer items-center gap-1.5 font-mono text-[11px] text-zinc-400">
               <input
                 type="checkbox"
                 checked={autoScroll}
                 onChange={(e) => setAutoScroll(e.target.checked)}
-                className="rounded border-[#232A38] bg-[#0B0D11] accent-amber-500"
+                className="rounded border-white/10 bg-[#111317] accent-[#1BD96A]"
               />
               Auto-scroll
             </label>
             <button
               type="button"
               onClick={() => setLogs([])}
-              className="inline-flex items-center gap-1 rounded border border-[#232A38] bg-[#181D27] px-2 py-1 font-mono text-[11px] text-zinc-300 transition hover:border-zinc-600"
+              className="inline-flex items-center gap-1 rounded-lg border border-white/[0.06] bg-[#16181C] px-2.5 py-1 font-mono text-[11px] text-zinc-300 transition hover:border-white/15 hover:text-white"
             >
               <Eraser className="h-3 w-3" />
               Clear
@@ -272,7 +292,7 @@ export default function ConsoleTab({
 
         <div
           ref={scrollRef}
-          className="h-[430px] overflow-y-auto p-4 font-mono text-xs leading-relaxed"
+          className="h-[440px] overflow-y-auto p-4 font-mono text-xs leading-relaxed"
         >
           {logs.length === 0 ? (
             <div className="flex h-full items-center justify-center text-zinc-600">
@@ -282,8 +302,11 @@ export default function ConsoleTab({
             </div>
           ) : (
             logs.map((entry, i) => (
-              <div key={`${entry.timestamp}-${i}`} className="whitespace-pre-wrap break-words py-0.5">
-                <span className="mr-2 select-none text-zinc-600">
+              <div
+                key={`${entry.timestamp}-${i}`}
+                className="whitespace-pre-wrap break-words py-0.5"
+              >
+                <span className="mr-2.5 select-none text-zinc-600">
                   {entry.timestamp.slice(11, 19)}
                 </span>
                 <span className={getLogLineClass(entry.line)}>{entry.line}</span>
@@ -297,9 +320,11 @@ export default function ConsoleTab({
             e.preventDefault();
             void sendCommandText(command);
           }}
-          className="flex items-center gap-2 border-t border-[#232A38] bg-[#12161D] p-2.5"
+          className="flex items-center gap-2 border-t border-white/[0.06] bg-[#1B1E23] p-3"
         >
-          <span className="pl-2 font-mono text-sm font-bold text-amber-400">&gt;</span>
+          <span className="pl-2 font-mono text-sm font-bold text-[#1BD96A]">
+            &gt;
+          </span>
           <input
             type="text"
             value={command}
@@ -316,7 +341,7 @@ export default function ConsoleTab({
           <button
             type="submit"
             disabled={!canSendCommands || !command.trim()}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500 px-3 py-1.5 font-mono text-xs font-semibold text-zinc-950 transition hover:bg-amber-400 disabled:cursor-not-allowed disabled:opacity-40"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#1BD96A] px-3.5 py-2 font-display text-xs font-bold text-[#09130D] transition hover:bg-[#2EE37A] disabled:cursor-not-allowed disabled:opacity-40"
           >
             <Send className="h-3.5 w-3.5" />
             Send
@@ -324,17 +349,17 @@ export default function ConsoleTab({
         </form>
       </div>
 
-      {/* Online Players Sidebar */}
-      <div className="flex flex-col rounded-xl border border-[#232A38] bg-[#12161D] lg:col-span-3">
-        <div className="flex items-center justify-between border-b border-[#232A38] px-4 py-3">
+      {/* Online Players Card */}
+      <SpotlightCard className="flex flex-col lg:col-span-3">
+        <div className="flex items-center justify-between border-b border-white/[0.06] px-4 py-3.5">
           <div className="flex items-center gap-2">
-            <Users className="h-4 w-4 text-emerald-400" />
+            <Users className="h-4 w-4 text-[#1BD96A]" />
             <h3 className="font-display text-sm font-semibold text-zinc-100">
               Online Players
             </h3>
           </div>
           <div className="flex items-center gap-2">
-            <span className="rounded bg-[#181D27] px-2 py-0.5 font-mono text-xs tabular-nums text-zinc-300">
+            <span className="rounded-full bg-[#111317] px-2.5 py-0.5 font-mono text-xs tabular-nums text-zinc-200">
               {server.players.length}
             </span>
             {canSendCommands && (
@@ -342,7 +367,7 @@ export default function ConsoleTab({
                 type="button"
                 onClick={() => void sendCommandText("list")}
                 title="Sync via /list"
-                className="rounded p-1 text-zinc-400 transition hover:bg-[#181D27] hover:text-zinc-200"
+                className="rounded-lg p-1 text-zinc-400 transition hover:bg-white/5 hover:text-zinc-100"
               >
                 <RefreshCw className="h-3.5 w-3.5" />
               </button>
@@ -352,27 +377,27 @@ export default function ConsoleTab({
 
         <div className="flex-1 space-y-2 overflow-y-auto p-3">
           {server.players.length === 0 ? (
-            <div className="rounded-lg border border-dashed border-[#232A38] px-3 py-8 text-center text-xs text-zinc-500">
+            <div className="rounded-xl border border-dashed border-white/[0.08] px-3 py-10 text-center text-xs text-zinc-500">
               No players currently online.
             </div>
           ) : (
             server.players.map((player) => (
               <div
                 key={player}
-                className="rounded-lg border border-[#232A38] bg-[#0B0D11] p-2.5"
+                className="rounded-xl border border-white/[0.06] bg-[#16181C] p-3"
               >
-                <div className="mb-2 flex items-center justify-between">
+                <div className="mb-2.5 flex items-center justify-between">
                   <span className="font-mono text-xs font-semibold text-zinc-100">
                     {player}
                   </span>
-                  <span className="h-2 w-2 rounded-full bg-emerald-400" />
+                  <span className="h-2 w-2 rounded-full bg-[#1BD96A] shadow-[0_0_8px_#1BD96A]" />
                 </div>
                 <div className="grid grid-cols-3 gap-1.5">
                   <button
                     type="button"
                     disabled={actionBusy !== null}
                     onClick={() => void handlePlayerAction(player, "op")}
-                    className="inline-flex items-center justify-center gap-1 rounded border border-amber-500/30 bg-amber-500/10 px-1.5 py-1 font-mono text-[10px] text-amber-300 transition hover:bg-amber-500/20 disabled:opacity-50"
+                    className="inline-flex items-center justify-center gap-1 rounded-lg border border-[#1BD96A]/30 bg-[#1BD96A]/10 px-1.5 py-1 font-mono text-[10px] text-[#6EE7A8] transition hover:bg-[#1BD96A]/20 disabled:opacity-50"
                   >
                     <Crown className="h-3 w-3" />
                     OP
@@ -381,7 +406,7 @@ export default function ConsoleTab({
                     type="button"
                     disabled={actionBusy !== null}
                     onClick={() => void handlePlayerAction(player, "kick")}
-                    className="inline-flex items-center justify-center gap-1 rounded border border-[#232A38] bg-[#181D27] px-1.5 py-1 font-mono text-[10px] text-zinc-300 transition hover:border-zinc-500 disabled:opacity-50"
+                    className="inline-flex items-center justify-center gap-1 rounded-lg border border-white/[0.08] bg-[#22252B] px-1.5 py-1 font-mono text-[10px] text-zinc-300 transition hover:border-white/20 disabled:opacity-50"
                   >
                     <UserMinus className="h-3 w-3" />
                     Kick
@@ -390,7 +415,7 @@ export default function ConsoleTab({
                     type="button"
                     disabled={actionBusy !== null}
                     onClick={() => void handlePlayerAction(player, "ban")}
-                    className="inline-flex items-center justify-center gap-1 rounded border border-red-500/30 bg-red-500/10 px-1.5 py-1 font-mono text-[10px] text-red-300 transition hover:bg-red-500/20 disabled:opacity-50"
+                    className="inline-flex items-center justify-center gap-1 rounded-lg border border-red-500/30 bg-red-500/10 px-1.5 py-1 font-mono text-[10px] text-red-300 transition hover:bg-red-500/20 disabled:opacity-50"
                   >
                     <Ban className="h-3 w-3" />
                     Ban
@@ -402,11 +427,11 @@ export default function ConsoleTab({
         </div>
 
         {actionMsg && (
-          <div className="border-t border-[#232A38] px-3 py-2 font-mono text-[11px] text-zinc-400">
+          <div className="border-t border-white/[0.06] px-3.5 py-2.5 font-mono text-[11px] text-zinc-400">
             {actionMsg}
           </div>
         )}
-      </div>
-    </div>
+      </SpotlightCard>
+    </AnimatedContent>
   );
 }

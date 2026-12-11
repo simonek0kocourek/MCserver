@@ -9,15 +9,17 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        rack: {
-          bg: "#0B0D11",
-          card: "#12161D",
-          elevated: "#181D27",
-          border: "#232A38",
-          amber: "#F59E0B",
-          emerald: "#10B981",
-          danger: "#EF4444",
-          sky: "#38BDF8",
+        modrinth: {
+          green: "#1BD96A",
+          greenHover: "#2EE37A",
+          darkText: "#09130D",
+        },
+        surface: {
+          base: "#16181C",
+          sidebar: "#1B1E23",
+          card: "#22252B",
+          elevated: "#292D35",
+          inset: "#111317",
         },
       },
       fontFamily: {

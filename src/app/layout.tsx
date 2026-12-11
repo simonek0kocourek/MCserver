@@ -21,9 +21,9 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "MC Host // Oracle ARM64 Control Panel",
+  title: "play.sim0nek.com",
   description:
-    "Server orchestration, live WebSocket console, and Modrinth management for Oracle Cloud Ampere ARM64.",
+    "Minecraft server hosting & orchestration panel powered by Oracle Cloud Ampere ARM64.",
 };
 
 export default function RootLayout({
@@ -36,7 +36,7 @@ export default function RootLayout({
       lang="en"
       className={`dark ${spaceGrotesk.variable} ${plusJakarta.variable} ${jetbrainsMono.variable}`}
     >
-      <body className="min-h-screen bg-[#0B0D11] font-sans text-zinc-100 antialiased selection:bg-amber-500/30 selection:text-amber-200">
+      <body className="min-h-screen bg-[#16181C] font-sans text-[#ECF0F5] antialiased selection:bg-[#1BD96A]/30 selection:text-[#6EE7A8]">
         {children}
       </body>
     </html>

@@ -141,3 +141,28 @@ export interface MrpackImportResult {
     reason: string;
   }[];
 }
+
+export type CrashFixAction =
+  | "disable_mod"
+  | "delete_mod"
+  | "install_mod"
+  | "increase_ram"
+  | "update_config"
+  | "start_server";
+
+export interface CrashAutoFix {
+  id: string;
+  label: string;
+  description: string;
+  action: CrashFixAction;
+  target: string;
+  value?: string;
+}
+
+export interface CrashDiagnosis {
+  summary: string;
+  severity: "critical" | "warning" | "info";
+  cause: string;
+  steps: string[];
+  autoFixes: CrashAutoFix[];
+}

@@ -16,6 +16,8 @@ import {
   Trash2,
   Upload,
 } from "lucide-react";
+import AnimatedContent from "@/components/reactbits/AnimatedContent";
+import SpotlightCard from "@/components/reactbits/SpotlightCard";
 import type {
   InstalledModItem,
   McServer,
@@ -43,7 +45,6 @@ export default function ModsTab({ server }: { server: McServer }) {
     null
   );
 
-  // .mrpack import state
   const [mrpackFile, setMrpackFile] = useState<File | null>(null);
   const [inspectingPack, setInspectingPack] = useState(false);
   const [packPreview, setPackPreview] = useState<MrpackPreview | null>(null);
@@ -89,9 +90,7 @@ export default function ModsTab({ server }: { server: McServer }) {
           folder?: string;
           error?: string;
         };
-        if (!res.ok) {
-          throw new Error(data.error || "Search failed");
-        }
+        if (!res.ok) throw new Error(data.error || "Search failed");
         if (data.folder) setFolderName(data.folder);
         setHits(data.hits || []);
       } catch (err) {
@@ -134,9 +133,7 @@ export default function ModsTab({ server }: { server: McServer }) {
         installed?: { fileName: string }[];
         error?: string;
       };
-      if (!res.ok) {
-        throw new Error(data.error || "Install failed");
-      }
+      if (!res.ok) throw new Error(data.error || "Install failed");
       const count = data.installed?.length || 1;
       setFeedback({
         type: "ok",
@@ -285,31 +282,31 @@ export default function ModsTab({ server }: { server: McServer }) {
 
   if (isVanilla) {
     return (
-      <div className="rounded-xl border border-[#232A38] bg-[#12161D] p-8 text-center">
+      <SpotlightCard className="p-10 text-center">
         <Package className="mx-auto mb-3 h-8 w-8 text-zinc-500" />
         <h3 className="font-display text-base font-semibold text-zinc-100">
           Vanilla Servers Do Not Support Mods or Plugins
         </h3>
-        <p className="mx-auto mt-1 max-w-md text-sm text-zinc-400">
+        <p className="mx-auto mt-1.5 max-w-md text-sm text-zinc-400">
           Create a <strong>Paper</strong> instance for plugins, or a{" "}
           <strong>Fabric</strong> / <strong>NeoForge</strong> instance for Modrinth mods
-          and <code className="text-amber-300">.mrpack</code> modpacks.
+          and <code className="text-[#6EE7A8]">.mrpack</code> modpacks.
         </p>
-      </div>
+      </SpotlightCard>
     );
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#232A38] bg-[#12161D] p-3">
+    <AnimatedContent className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/[0.06] bg-[#22252B] p-3">
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => setSubTab("browse")}
-            className={`rounded-lg px-3.5 py-1.5 font-display text-xs font-semibold transition ${
+            className={`rounded-xl px-4 py-2 font-display text-xs font-bold transition ${
               subTab === "browse"
-                ? "bg-amber-500 text-zinc-950"
-                : "bg-[#181D27] text-zinc-300 hover:text-white"
+                ? "bg-[#1BD96A] text-[#09130D]"
+                : "bg-[#16181C] text-zinc-300 hover:text-white"
             }`}
           >
             Browse Modrinth
@@ -320,10 +317,10 @@ export default function ModsTab({ server }: { server: McServer }) {
               setSubTab("installed");
               void loadInstalled();
             }}
-            className={`rounded-lg px-3.5 py-1.5 font-display text-xs font-semibold transition ${
+            className={`rounded-xl px-4 py-2 font-display text-xs font-bold transition ${
               subTab === "installed"
-                ? "bg-amber-500 text-zinc-950"
-                : "bg-[#181D27] text-zinc-300 hover:text-white"
+                ? "bg-[#1BD96A] text-[#09130D]"
+                : "bg-[#16181C] text-zinc-300 hover:text-white"
             }`}
           >
             Installed ({installed.length})
@@ -331,10 +328,10 @@ export default function ModsTab({ server }: { server: McServer }) {
           <button
             type="button"
             onClick={() => setSubTab("mrpack")}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 font-display text-xs font-semibold transition ${
+            className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 font-display text-xs font-bold transition ${
               subTab === "mrpack"
-                ? "bg-amber-500 text-zinc-950"
-                : "bg-[#181D27] text-zinc-300 hover:text-white"
+                ? "bg-[#1BD96A] text-[#09130D]"
+                : "bg-[#16181C] text-zinc-300 hover:text-white"
             }`}
           >
             <FileArchive className="h-3.5 w-3.5" />
@@ -343,8 +340,8 @@ export default function ModsTab({ server }: { server: McServer }) {
         </div>
 
         <div className="font-mono text-xs text-zinc-400">
-          Filtered for{" "}
-          <span className="text-amber-400">
+          Target:{" "}
+          <span className="text-[#6EE7A8]">
             {server.software} {server.mcVersion}
           </span>{" "}
           &rarr; /{folderName}
@@ -353,9 +350,9 @@ export default function ModsTab({ server }: { server: McServer }) {
 
       {feedback && (
         <div
-          className={`rounded-xl border px-4 py-3 text-xs ${
+          className={`rounded-2xl border px-4 py-3 text-xs ${
             feedback.type === "ok"
-              ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
+              ? "border-[#1BD96A]/30 bg-[#1BD96A]/10 text-[#6EE7A8]"
               : "border-red-500/30 bg-red-500/10 text-red-300"
           }`}
         >
@@ -370,84 +367,81 @@ export default function ModsTab({ server }: { server: McServer }) {
               e.preventDefault();
               void runSearch(query);
             }}
-            className="flex gap-2"
+            className="flex gap-2.5"
           >
             <div className="relative flex-1">
-              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
+              <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
               <input
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={`Search Modrinth ${server.software === "paper" ? "plugins" : "mods"} for ${server.mcVersion}...`}
-                className="w-full rounded-xl border border-[#232A38] bg-[#12161D] py-2.5 pl-10 pr-4 text-sm text-zinc-100 placeholder:text-zinc-600 focus:border-amber-500/70 focus:outline-none"
+                className="w-full rounded-xl border border-white/[0.06] bg-[#22252B] py-3 pl-11 pr-4 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-[#1BD96A]/70 focus:outline-none"
               />
             </div>
             <button
               type="submit"
               disabled={searching}
-              className="rounded-xl bg-amber-500 px-5 py-2.5 font-display text-sm font-semibold text-zinc-950 transition hover:bg-amber-400 disabled:opacity-50"
+              className="rounded-xl bg-[#1BD96A] px-5 py-3 font-display text-sm font-bold text-[#09130D] transition hover:bg-[#2EE37A] disabled:opacity-50"
             >
               {searching ? "Searching..." : "Search"}
             </button>
           </form>
 
           {searching ? (
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
               {[0, 1, 2, 3].map((i) => (
                 <div
                   key={i}
-                  className="h-28 animate-pulse rounded-xl border border-[#232A38] bg-[#12161D]"
+                  className="h-32 animate-pulse rounded-2xl border border-white/[0.06] bg-[#22252B]"
                 />
               ))}
             </div>
           ) : hits.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-[#232A38] bg-[#12161D] py-12 text-center text-sm text-zinc-500">
+            <div className="rounded-2xl border border-dashed border-white/[0.08] bg-[#22252B] py-12 text-center text-sm text-zinc-500">
               No matching Modrinth projects found for {server.software}{" "}
               {server.mcVersion}.
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
               {hits.map((hit) => {
                 const isBusy = installingId === hit.projectId;
                 return (
-                  <div
-                    key={hit.projectId}
-                    className="flex flex-col justify-between rounded-xl border border-[#232A38] bg-[#12161D] p-4 transition hover:border-zinc-700"
-                  >
+                  <SpotlightCard key={hit.projectId} className="flex flex-col justify-between p-4">
                     <div className="flex gap-3.5">
                       {hit.iconUrl ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
                           src={hit.iconUrl}
                           alt={hit.title}
-                          className="h-12 w-12 shrink-0 rounded-lg border border-[#232A38] bg-[#0B0D11] object-cover"
+                          className="h-12 w-12 shrink-0 rounded-xl border border-white/[0.08] bg-[#111317] object-cover"
                         />
                       ) : (
-                        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-[#232A38] bg-[#181D27] text-zinc-500">
+                        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-[#16181C] text-zinc-500">
                           <Package className="h-5 w-5" />
                         </div>
                       )}
                       <div className="min-w-0 flex-1">
                         <div className="flex items-start justify-between gap-2">
-                          <h4 className="truncate font-display text-sm font-semibold text-zinc-100">
+                          <h4 className="truncate font-display text-sm font-bold text-white">
                             {hit.title}
                           </h4>
-                          <span className="shrink-0 font-mono text-[11px] text-zinc-500">
+                          <span className="shrink-0 font-mono text-[11px] text-zinc-400">
                             {(hit.downloads / 1000).toFixed(0)}k dl
                           </span>
                         </div>
-                        <p className="mt-1 line-clamp-2 text-xs text-zinc-400">
+                        <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-zinc-400">
                           {hit.description}
                         </p>
                       </div>
                     </div>
 
-                    <div className="mt-3 flex items-center justify-between border-t border-[#232A38]/70 pt-3">
+                    <div className="mt-3.5 flex items-center justify-between border-t border-white/[0.06] pt-3">
                       <span className="font-mono text-[11px] text-zinc-500">
                         by {hit.author}
                       </span>
                       {hit.installed ? (
-                        <span className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 font-mono text-xs text-emerald-400">
+                        <span className="inline-flex items-center gap-1.5 rounded-xl border border-[#1BD96A]/30 bg-[#1BD96A]/10 px-3 py-1.5 font-mono text-xs text-[#6EE7A8]">
                           <CheckCircle2 className="h-3.5 w-3.5" />
                           Installed
                         </span>
@@ -456,7 +450,7 @@ export default function ModsTab({ server }: { server: McServer }) {
                           type="button"
                           disabled={installingId !== null}
                           onClick={() => void handleInstall(hit)}
-                          className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500 px-3 py-1 font-display text-xs font-semibold text-zinc-950 transition hover:bg-amber-400 disabled:opacity-50"
+                          className="inline-flex items-center gap-1.5 rounded-xl bg-[#1BD96A] px-3.5 py-1.5 font-display text-xs font-bold text-[#09130D] transition hover:bg-[#2EE37A] disabled:opacity-50"
                         >
                           {isBusy ? (
                             <>
@@ -472,7 +466,7 @@ export default function ModsTab({ server }: { server: McServer }) {
                         </button>
                       )}
                     </div>
-                  </div>
+                  </SpotlightCard>
                 );
               })}
             </div>
@@ -481,7 +475,7 @@ export default function ModsTab({ server }: { server: McServer }) {
       )}
 
       {subTab === "installed" && (
-        <div className="rounded-xl border border-[#232A38] bg-[#12161D]">
+        <div className="rounded-2xl border border-white/[0.06] bg-[#22252B]">
           {loadingInstalled ? (
             <div className="p-8 text-center font-mono text-xs text-zinc-500">
               Scanning /{folderName}...
@@ -489,16 +483,16 @@ export default function ModsTab({ server }: { server: McServer }) {
           ) : installed.length === 0 ? (
             <div className="p-10 text-center text-sm text-zinc-500">
               No JAR files found in /{folderName}. Browse Modrinth or import a{" "}
-              <code className="text-amber-300">.mrpack</code> file.
+              <code className="text-[#6EE7A8]">.mrpack</code> file.
             </div>
           ) : (
-            <div className="divide-y divide-[#232A38]">
+            <div className="divide-y divide-white/[0.06]">
               {installed.map((item) => {
                 const busy = busyFile === item.fileName;
                 return (
                   <div
                     key={item.fileName}
-                    className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
+                    className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 transition hover:bg-white/[0.02]"
                   >
                     <div className="flex min-w-0 items-center gap-3">
                       {item.iconUrl ? (
@@ -506,10 +500,10 @@ export default function ModsTab({ server }: { server: McServer }) {
                         <img
                           src={item.iconUrl}
                           alt={item.title}
-                          className="h-9 w-9 shrink-0 rounded-lg border border-[#232A38] object-cover"
+                          className="h-10 w-10 shrink-0 rounded-xl border border-white/[0.08] object-cover"
                         />
                       ) : (
-                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#232A38] bg-[#181D27] text-zinc-500">
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-[#16181C] text-zinc-500">
                           <Package className="h-4 w-4" />
                         </div>
                       )}
@@ -517,18 +511,18 @@ export default function ModsTab({ server }: { server: McServer }) {
                         <div className="flex items-center gap-2">
                           <span
                             className={`truncate font-display text-sm font-semibold ${
-                              item.enabled ? "text-zinc-100" : "text-zinc-500 line-through"
+                              item.enabled ? "text-white" : "text-zinc-500 line-through"
                             }`}
                           >
                             {item.title}
                           </span>
                           {item.versionNumber && (
-                            <span className="rounded bg-[#181D27] px-1.5 py-0.5 font-mono text-[10px] text-zinc-400">
+                            <span className="rounded-md bg-[#16181C] px-2 py-0.5 font-mono text-[10px] text-zinc-400">
                               {item.versionNumber}
                             </span>
                           )}
                           {item.isDependency && (
-                            <span className="rounded bg-sky-500/15 px-1.5 py-0.5 font-mono text-[10px] text-sky-300">
+                            <span className="rounded-md bg-sky-500/15 px-2 py-0.5 font-mono text-[10px] text-sky-300">
                               dependency
                             </span>
                           )}
@@ -544,10 +538,10 @@ export default function ModsTab({ server }: { server: McServer }) {
                         type="button"
                         disabled={busy}
                         onClick={() => void handleToggle(item.fileName)}
-                        className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 font-mono text-xs transition ${
+                        className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-1.5 font-mono text-xs transition ${
                           item.enabled
-                            ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20"
-                            : "border-[#232A38] bg-[#181D27] text-zinc-400 hover:text-zinc-200"
+                            ? "border-[#1BD96A]/30 bg-[#1BD96A]/10 text-[#6EE7A8] hover:bg-[#1BD96A]/20"
+                            : "border-white/[0.08] bg-[#16181C] text-zinc-400 hover:text-zinc-200"
                         }`}
                       >
                         <Power className="h-3.5 w-3.5" />
@@ -557,7 +551,7 @@ export default function ModsTab({ server }: { server: McServer }) {
                         type="button"
                         disabled={busy}
                         onClick={() => void handleDelete(item.fileName)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-red-500/30 bg-red-500/10 px-2.5 py-1.5 font-mono text-xs text-red-300 transition hover:bg-red-500/20"
+                        className="inline-flex items-center gap-1 rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-1.5 font-mono text-xs text-red-300 transition hover:bg-red-500/20"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -571,19 +565,19 @@ export default function ModsTab({ server }: { server: McServer }) {
       )}
 
       {subTab === "mrpack" && (
-        <div className="space-y-4 rounded-xl border border-[#232A38] bg-[#12161D] p-5">
+        <SpotlightCard className="space-y-4 p-5">
           <div>
-            <h3 className="font-display text-sm font-semibold text-zinc-100">
+            <h3 className="font-display text-base font-bold text-white">
               Import Modrinth Modpack (.mrpack)
             </h3>
             <p className="mt-1 text-xs text-zinc-400">
-              Automatically parses <code className="text-zinc-300">modrinth.index.json</code>,
-              downloads only server-compatible mods into <code className="text-zinc-300">/{folderName}</code>,
+              Automatically parses <code className="text-zinc-200">modrinth.index.json</code>,
+              downloads only server-compatible mods into <code className="text-zinc-200">/{folderName}</code>,
               skips client-only mods &amp; resource/shader packs, and extracts server overrides.
             </p>
           </div>
 
-          <label className="block cursor-pointer rounded-xl border border-dashed border-[#334155] bg-[#0B0D11] p-6 text-center transition hover:border-amber-500/60">
+          <label className="block cursor-pointer rounded-2xl border border-dashed border-white/15 bg-[#111317] p-6 text-center transition hover:border-[#1BD96A]/60">
             <input
               type="file"
               accept=".mrpack,application/x-modrinth-modpack+zip"
@@ -592,7 +586,7 @@ export default function ModsTab({ server }: { server: McServer }) {
             />
             {inspectingPack ? (
               <div className="flex flex-col items-center gap-2">
-                <Loader2 className="h-6 w-6 animate-spin text-amber-400" />
+                <Loader2 className="h-6 w-6 animate-spin text-[#1BD96A]" />
                 <span className="font-mono text-xs text-zinc-300">
                   Analyzing .mrpack manifest...
                 </span>
@@ -600,7 +594,7 @@ export default function ModsTab({ server }: { server: McServer }) {
             ) : mrpackFile && packPreview ? (
               <div className="flex flex-wrap items-center justify-between gap-3 text-left">
                 <div>
-                  <div className="font-display text-sm font-semibold text-zinc-100">
+                  <div className="font-display text-sm font-bold text-white">
                     {packPreview.name}
                   </div>
                   <div className="font-mono text-[11px] text-zinc-400">
@@ -609,15 +603,15 @@ export default function ModsTab({ server }: { server: McServer }) {
                     {packPreview.loaderVersion || ""}
                   </div>
                 </div>
-                <span className="rounded border border-[#232A38] bg-[#181D27] px-3 py-1 font-mono text-xs text-zinc-300">
+                <span className="rounded-xl border border-white/[0.08] bg-[#22252B] px-3 py-1.5 font-mono text-xs text-zinc-200">
                   Choose another file
                 </span>
               </div>
             ) : (
               <div className="flex flex-col items-center gap-1.5">
-                <Upload className="h-6 w-6 text-amber-400" />
-                <span className="font-display text-sm font-medium text-zinc-200">
-                  Select a <code className="text-amber-300">.mrpack</code> archive
+                <Upload className="h-6 w-6 text-[#1BD96A]" />
+                <span className="font-display text-sm font-semibold text-zinc-200">
+                  Select a <code className="text-[#6EE7A8]">.mrpack</code> archive
                 </span>
                 <span className="text-xs text-zinc-500">
                   Up to 100 MB &middot; Direct upload to Oracle backend
@@ -627,42 +621,40 @@ export default function ModsTab({ server }: { server: McServer }) {
           </label>
 
           {packPreview && (
-            <div className="space-y-3 rounded-xl border border-[#232A38] bg-[#0B0D11] p-4">
+            <div className="space-y-3 rounded-2xl border border-white/[0.06] bg-[#16181C] p-4">
               {(packPreview.mcVersion !== server.mcVersion ||
                 packPreview.software !== server.software) && (
-                <div className="flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
+                <div className="flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
                   <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
                   <span>
                     Modpack targets <strong>{packPreview.software} {packPreview.mcVersion}</strong>,
                     whereas this server runs <strong>{server.software} {server.mcVersion}</strong>.
-                    You can still import server-side files or use &ldquo;New Server &rarr; Import .mrpack&rdquo;
-                    to create a matching instance automatically.
                   </span>
                 </div>
               )}
 
-              <div className="grid grid-cols-3 gap-2 text-center font-mono text-xs">
-                <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-2.5">
-                  <div className="text-base font-bold text-emerald-300">
+              <div className="grid grid-cols-3 gap-2.5 text-center font-mono text-xs">
+                <div className="rounded-xl border border-[#1BD96A]/30 bg-[#1BD96A]/10 p-3">
+                  <div className="text-base font-bold text-[#6EE7A8]">
                     {includeOptional
                       ? packPreview.serverFilesCount
                       : packPreview.serverFilesCount -
                         packPreview.optionalServerFilesCount}
                   </div>
-                  <div className="text-[10px] uppercase text-emerald-400/90">
+                  <div className="text-[10px] uppercase text-[#1BD96A]">
                     Server-side Downloads
                   </div>
                 </div>
-                <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-2.5">
+                <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3">
                   <div className="text-base font-bold text-amber-300">
                     {packPreview.skippedClientCount}
                   </div>
-                  <div className="text-[10px] uppercase text-amber-400/90">
+                  <div className="text-[10px] uppercase text-amber-400">
                     Client-only Skipped
                   </div>
                 </div>
-                <div className="rounded-lg border border-[#232A38] bg-[#12161D] p-2.5">
-                  <div className="text-base font-bold text-zinc-200">
+                <div className="rounded-xl border border-white/[0.06] bg-[#22252B] p-3">
+                  <div className="text-base font-bold text-zinc-100">
                     {packPreview.overrideFilesCount}
                   </div>
                   <div className="text-[10px] uppercase text-zinc-400">
@@ -672,7 +664,7 @@ export default function ModsTab({ server }: { server: McServer }) {
               </div>
 
               {packPreview.optionalServerFilesCount > 0 && (
-                <label className="flex cursor-pointer items-center justify-between rounded-lg border border-[#232A38] bg-[#12161D] px-3 py-2 text-xs text-zinc-300">
+                <label className="flex cursor-pointer items-center justify-between rounded-xl border border-white/[0.06] bg-[#22252B] px-3.5 py-2.5 text-xs text-zinc-300">
                   <span>
                     Include optional server-side mods (
                     {packPreview.optionalServerFilesCount})
@@ -681,7 +673,7 @@ export default function ModsTab({ server }: { server: McServer }) {
                     type="checkbox"
                     checked={includeOptional}
                     onChange={(e) => setIncludeOptional(e.target.checked)}
-                    className="h-4 w-4 accent-amber-500"
+                    className="h-4 w-4 accent-[#1BD96A]"
                   />
                 </label>
               )}
@@ -703,13 +695,13 @@ export default function ModsTab({ server }: { server: McServer }) {
                     )}
                   </button>
                   {showSkipped && (
-                    <div className="mt-2 max-h-36 space-y-1 overflow-y-auto rounded-lg border border-[#232A38] bg-[#12161D] p-2.5 font-mono text-[11px] text-zinc-400">
+                    <div className="mt-2 max-h-36 space-y-1 overflow-y-auto rounded-xl border border-white/[0.06] bg-[#111317] p-3 font-mono text-[11px] text-zinc-400">
                       {packPreview.skippedClientFiles.map((f, idx) => (
                         <div
                           key={`${f.path}-${idx}`}
                           className="flex items-center justify-between gap-2"
                         >
-                          <span className="truncate text-zinc-300">{f.fileName}</span>
+                          <span className="truncate text-zinc-200">{f.fileName}</span>
                           <span className="shrink-0 text-[10px] text-amber-400/80">
                             {f.reason}
                           </span>
@@ -725,7 +717,7 @@ export default function ModsTab({ server }: { server: McServer }) {
                   type="button"
                   disabled={importingPack}
                   onClick={() => void handleImportIntoExistingServer()}
-                  className="inline-flex items-center gap-2 rounded-lg bg-amber-500 px-4 py-2 font-display text-xs font-semibold text-zinc-950 transition hover:bg-amber-400 disabled:opacity-50"
+                  className="inline-flex items-center gap-2 rounded-xl bg-[#1BD96A] px-4 py-2.5 font-display text-xs font-bold text-[#09130D] transition hover:bg-[#2EE37A] disabled:opacity-50"
                 >
                   {importingPack ? (
                     <>
@@ -742,8 +734,8 @@ export default function ModsTab({ server }: { server: McServer }) {
               </div>
             </div>
           )}
-        </div>
+        </SpotlightCard>
       )}
-    </div>
+    </AnimatedContent>
   );
 }

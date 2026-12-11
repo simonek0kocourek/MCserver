@@ -13,6 +13,7 @@ import {
   Upload,
   X,
 } from "lucide-react";
+import AnimatedContent from "@/components/reactbits/AnimatedContent";
 import type {
   LoaderVersionOption,
   McServer,
@@ -67,7 +68,6 @@ export default function CreateServerModal({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // .mrpack state
   const [mrpackFile, setMrpackFile] = useState<File | null>(null);
   const [inspecting, setInspecting] = useState(false);
   const [preview, setPreview] = useState<MrpackPreview | null>(null);
@@ -101,7 +101,6 @@ export default function CreateServerModal({
     }
   }, [open, availablePorts, port]);
 
-  // Load MC versions whenever software changes in Custom mode
   useEffect(() => {
     if (!open || mode !== "custom") return;
     let cancelled = false;
@@ -140,7 +139,6 @@ export default function CreateServerModal({
     };
   }, [open, mode, software]);
 
-  // Load Loader/Build versions whenever software + mcVersion change in Custom mode
   useEffect(() => {
     if (!open || mode !== "custom" || !mcVersion) {
       setLoaders([]);
@@ -252,7 +250,6 @@ export default function CreateServerModal({
         return;
       }
 
-      // Import .mrpack mode
       if (!mrpackFile || !preview) {
         throw new Error("Please select a valid .mrpack modpack file");
       }
@@ -307,37 +304,36 @@ export default function CreateServerModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-      <div className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-xl border border-[#232A38] bg-[#12161D] shadow-2xl">
-        <div className="flex items-center justify-between border-b border-[#232A38] px-6 py-4">
+      <AnimatedContent className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-white/[0.08] bg-[#22252B] shadow-2xl">
+        <div className="flex items-center justify-between border-b border-white/[0.06] px-6 py-4">
           <div>
-            <p className="font-mono text-[11px] uppercase tracking-wider text-amber-400">
+            <p className="font-mono text-[11px] uppercase tracking-wider text-[#6EE7A8]">
               Provision Instance
             </p>
-            <h2 className="font-display text-lg font-semibold text-zinc-100">
+            <h2 className="font-display text-lg font-bold text-white">
               Create Minecraft Server
             </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1.5 text-zinc-400 transition hover:bg-[#181D27] hover:text-zinc-200"
+            className="rounded-xl p-1.5 text-zinc-400 transition hover:bg-white/5 hover:text-white"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        {/* Mode Switcher */}
-        <div className="grid grid-cols-2 gap-2 border-b border-[#232A38] bg-[#0B0D11]/60 px-6 py-3">
+        <div className="grid grid-cols-2 gap-2 border-b border-white/[0.06] bg-[#16181C]/70 px-6 py-3">
           <button
             type="button"
             onClick={() => {
               setMode("custom");
               setError(null);
             }}
-            className={`rounded-lg px-3 py-2 font-display text-xs font-semibold transition ${
+            className={`rounded-xl px-3 py-2 font-display text-xs font-bold transition ${
               mode === "custom"
-                ? "bg-amber-500 text-zinc-950"
-                : "border border-[#232A38] bg-[#12161D] text-zinc-300 hover:border-zinc-600"
+                ? "bg-[#1BD96A] text-[#09130D]"
+                : "border border-white/[0.06] bg-[#22252B] text-zinc-300 hover:border-white/15"
             }`}
           >
             Custom Server (MC + Loader)
@@ -348,10 +344,10 @@ export default function CreateServerModal({
               setMode("mrpack");
               setError(null);
             }}
-            className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 font-display text-xs font-semibold transition ${
+            className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 font-display text-xs font-bold transition ${
               mode === "mrpack"
-                ? "bg-amber-500 text-zinc-950"
-                : "border border-[#232A38] bg-[#12161D] text-zinc-300 hover:border-zinc-600"
+                ? "bg-[#1BD96A] text-[#09130D]"
+                : "border border-white/[0.06] bg-[#22252B] text-zinc-300 hover:border-white/15"
             }`}
           >
             <FileArchive className="h-3.5 w-3.5" />
@@ -362,7 +358,7 @@ export default function CreateServerModal({
         <form onSubmit={handleSubmit} className="space-y-5 p-6">
           {mode === "mrpack" && (
             <div className="space-y-3">
-              <label className="block cursor-pointer rounded-xl border border-dashed border-[#334155] bg-[#0B0D11] p-5 text-center transition hover:border-amber-500/60">
+              <label className="block cursor-pointer rounded-2xl border border-dashed border-white/15 bg-[#111317] p-5 text-center transition hover:border-[#1BD96A]/60">
                 <input
                   type="file"
                   accept=".mrpack,application/x-modrinth-modpack+zip"
@@ -373,7 +369,7 @@ export default function CreateServerModal({
                 />
                 {inspecting ? (
                   <div className="flex flex-col items-center gap-2 py-2">
-                    <Loader2 className="h-6 w-6 animate-spin text-amber-400" />
+                    <Loader2 className="h-6 w-6 animate-spin text-[#1BD96A]" />
                     <span className="font-mono text-xs text-zinc-300">
                       Inspecting modrinth.index.json &amp; filtering client-only mods...
                     </span>
@@ -381,11 +377,11 @@ export default function CreateServerModal({
                 ) : mrpackFile && preview ? (
                   <div className="flex items-center justify-between gap-3 text-left">
                     <div className="flex items-center gap-3">
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-emerald-500/30 bg-emerald-500/10 text-emerald-400">
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#1BD96A]/30 bg-[#1BD96A]/10 text-[#1BD96A]">
                         <CheckCircle2 className="h-5 w-5" />
                       </div>
                       <div>
-                        <div className="font-display text-sm font-semibold text-zinc-100">
+                        <div className="font-display text-sm font-bold text-white">
                           {preview.name}
                         </div>
                         <div className="font-mono text-[11px] text-zinc-400">
@@ -395,15 +391,15 @@ export default function CreateServerModal({
                         </div>
                       </div>
                     </div>
-                    <span className="rounded border border-[#232A38] bg-[#181D27] px-2.5 py-1 font-mono text-[11px] text-zinc-300">
+                    <span className="rounded-xl border border-white/[0.08] bg-[#22252B] px-2.5 py-1 font-mono text-[11px] text-zinc-300">
                       Change file
                     </span>
                   </div>
                 ) : (
                   <div className="flex flex-col items-center gap-1.5 py-2">
-                    <Upload className="h-6 w-6 text-amber-400" />
-                    <span className="font-display text-sm font-medium text-zinc-200">
-                      Choose a Modrinth <code className="text-amber-300">.mrpack</code> file
+                    <Upload className="h-6 w-6 text-[#1BD96A]" />
+                    <span className="font-display text-sm font-semibold text-zinc-200">
+                      Choose a Modrinth <code className="text-[#6EE7A8]">.mrpack</code> file
                     </span>
                     <span className="text-xs text-zinc-500">
                       Auto-detects MC + loader version and filters out client-only mods
@@ -413,28 +409,28 @@ export default function CreateServerModal({
               </label>
 
               {preview && (
-                <div className="space-y-3 rounded-xl border border-[#232A38] bg-[#0B0D11] p-4">
+                <div className="space-y-3 rounded-2xl border border-white/[0.06] bg-[#16181C] p-4">
                   <div className="grid grid-cols-3 gap-2 text-center font-mono text-xs">
-                    <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-2.5">
-                      <div className="text-base font-bold text-emerald-300">
+                    <div className="rounded-xl border border-[#1BD96A]/30 bg-[#1BD96A]/10 p-2.5">
+                      <div className="text-base font-bold text-[#6EE7A8]">
                         {includeOptional
                           ? preview.serverFilesCount
                           : preview.serverFilesCount -
                             preview.optionalServerFilesCount}
                       </div>
-                      <div className="text-[10px] uppercase text-emerald-400/90">
+                      <div className="text-[10px] uppercase text-[#1BD96A]">
                         Server-side Mods
                       </div>
                     </div>
-                    <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-2.5">
+                    <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-2.5">
                       <div className="text-base font-bold text-amber-300">
                         {preview.skippedClientCount}
                       </div>
-                      <div className="text-[10px] uppercase text-amber-400/90">
+                      <div className="text-[10px] uppercase text-amber-400">
                         Client-only Skipped
                       </div>
                     </div>
-                    <div className="rounded-lg border border-[#232A38] bg-[#12161D] p-2.5">
+                    <div className="rounded-xl border border-white/[0.06] bg-[#22252B] p-2.5">
                       <div className="text-base font-bold text-zinc-200">
                         {preview.overrideFilesCount}
                       </div>
@@ -445,14 +441,14 @@ export default function CreateServerModal({
                   </div>
 
                   {preview.warning && (
-                    <div className="flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
+                    <div className="flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
                       <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
                       <span>{preview.warning}</span>
                     </div>
                   )}
 
                   {preview.optionalServerFilesCount > 0 && (
-                    <label className="flex cursor-pointer items-center justify-between rounded-lg border border-[#232A38] bg-[#12161D] px-3 py-2 text-xs text-zinc-300">
+                    <label className="flex cursor-pointer items-center justify-between rounded-xl border border-white/[0.06] bg-[#22252B] px-3 py-2 text-xs text-zinc-300">
                       <span>
                         Include optional server-side mods (
                         {preview.optionalServerFilesCount})
@@ -461,7 +457,7 @@ export default function CreateServerModal({
                         type="checkbox"
                         checked={includeOptional}
                         onChange={(e) => setIncludeOptional(e.target.checked)}
-                        className="h-4 w-4 accent-amber-500"
+                        className="h-4 w-4 accent-[#1BD96A]"
                       />
                     </label>
                   )}
@@ -483,13 +479,13 @@ export default function CreateServerModal({
                         )}
                       </button>
                       {showSkippedList && (
-                        <div className="mt-2 max-h-32 space-y-1 overflow-y-auto rounded-lg border border-[#232A38] bg-[#12161D] p-2.5 font-mono text-[11px] text-zinc-400">
+                        <div className="mt-2 max-h-32 space-y-1 overflow-y-auto rounded-xl border border-white/[0.06] bg-[#111317] p-2.5 font-mono text-[11px] text-zinc-400">
                           {preview.skippedClientFiles.map((f, idx) => (
                             <div
                               key={`${f.path}-${idx}`}
                               className="flex items-center justify-between gap-2"
                             >
-                              <span className="truncate text-zinc-300">
+                              <span className="truncate text-zinc-200">
                                 {f.fileName}
                               </span>
                               <span className="shrink-0 text-[10px] text-amber-400/80">
@@ -521,7 +517,7 @@ export default function CreateServerModal({
               }
               maxLength={48}
               required={mode === "custom"}
-              className="w-full rounded-lg border border-[#232A38] bg-[#0B0D11] px-3.5 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-600 focus:border-amber-500/70 focus:outline-none"
+              className="w-full rounded-xl border border-white/[0.08] bg-[#111317] px-3.5 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-600 focus:border-[#1BD96A]/70 focus:outline-none"
             />
           </div>
 
@@ -539,17 +535,17 @@ export default function CreateServerModal({
                         key={opt.id}
                         type="button"
                         onClick={() => setSoftware(opt.id)}
-                        className={`rounded-lg border p-3 text-left transition ${
+                        className={`rounded-xl border p-3 text-left transition ${
                           active
-                            ? "border-amber-500 bg-amber-500/10"
-                            : "border-[#232A38] bg-[#0B0D11] hover:border-zinc-600"
+                            ? "border-[#1BD96A] bg-[#1BD96A]/10"
+                            : "border-white/[0.06] bg-[#16181C] hover:border-white/15"
                         }`}
                       >
                         <div className="flex items-center justify-between">
-                          <span className="font-display text-sm font-semibold text-zinc-100">
+                          <span className="font-display text-sm font-bold text-white">
                             {opt.label}
                           </span>
-                          <span className="rounded bg-[#181D27] px-1.5 py-0.5 font-mono text-[10px] uppercase text-zinc-400">
+                          <span className="rounded-md bg-[#111317] px-2 py-0.5 font-mono text-[10px] uppercase text-zinc-400">
                             {opt.badge}
                           </span>
                         </div>
@@ -571,7 +567,7 @@ export default function CreateServerModal({
                       onChange={(e) => setMcVersion(e.target.value)}
                       disabled={versionsLoading || versions.length === 0}
                       required
-                      className="w-full rounded-lg border border-[#232A38] bg-[#0B0D11] px-3.5 py-2.5 font-mono text-sm text-zinc-100 focus:border-amber-500/70 focus:outline-none disabled:opacity-50"
+                      className="w-full rounded-xl border border-white/[0.08] bg-[#111317] px-3.5 py-2.5 font-mono text-sm text-zinc-100 focus:border-[#1BD96A]/70 focus:outline-none disabled:opacity-50"
                     >
                       {versionsLoading ? (
                         <option value="">Fetching versions...</option>
@@ -584,7 +580,7 @@ export default function CreateServerModal({
                       )}
                     </select>
                     {versionsLoading && (
-                      <Loader2 className="pointer-events-none absolute right-8 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-amber-400" />
+                      <Loader2 className="pointer-events-none absolute right-8 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-[#1BD96A]" />
                     )}
                   </div>
                 </div>
@@ -606,7 +602,7 @@ export default function CreateServerModal({
                         loaders.length === 0 ||
                         software === "vanilla"
                       }
-                      className="w-full rounded-lg border border-[#232A38] bg-[#0B0D11] px-3.5 py-2.5 font-mono text-sm text-zinc-100 focus:border-amber-500/70 focus:outline-none disabled:opacity-60"
+                      className="w-full rounded-xl border border-white/[0.08] bg-[#111317] px-3.5 py-2.5 font-mono text-sm text-zinc-100 focus:border-[#1BD96A]/70 focus:outline-none disabled:opacity-60"
                     >
                       {loadersLoading ? (
                         <option value="">Loading loader builds...</option>
@@ -621,7 +617,7 @@ export default function CreateServerModal({
                       )}
                     </select>
                     {loadersLoading && (
-                      <Loader2 className="pointer-events-none absolute right-8 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-amber-400" />
+                      <Loader2 className="pointer-events-none absolute right-8 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-[#1BD96A]" />
                     )}
                   </div>
                 </div>
@@ -639,7 +635,7 @@ export default function CreateServerModal({
                 value={port}
                 onChange={(e) => setPort(Number(e.target.value))}
                 disabled={availablePorts.length === 0}
-                className="w-full rounded-lg border border-[#232A38] bg-[#0B0D11] px-3.5 py-2.5 font-mono text-sm text-zinc-100 focus:border-amber-500/70 focus:outline-none"
+                className="w-full rounded-xl border border-white/[0.08] bg-[#111317] px-3.5 py-2.5 font-mono text-sm text-zinc-100 focus:border-[#1BD96A]/70 focus:outline-none"
               >
                 {availablePorts.length === 0 ? (
                   <option value="">No free ports (25565-25575)</option>
@@ -658,7 +654,7 @@ export default function CreateServerModal({
                 <label className="font-mono text-xs uppercase tracking-wider text-zinc-400">
                   JVM Heap RAM
                 </label>
-                <span className="font-mono text-xs font-semibold tabular-nums text-amber-400">
+                <span className="font-mono text-xs font-bold tabular-nums text-[#1BD96A]">
                   {(ramMb / 1024).toFixed(1)} GB
                 </span>
               </div>
@@ -669,7 +665,7 @@ export default function CreateServerModal({
                 step={512}
                 value={Math.min(ramMb, maxSafeRamMb)}
                 onChange={(e) => setRamMb(Number(e.target.value))}
-                className="rack-slider mt-2 w-full"
+                className="modrinth-slider mt-2 w-full"
               />
               <div className="mt-1.5 flex justify-between font-mono text-[10px] text-zinc-500">
                 <span>2.0 GB</span>
@@ -679,36 +675,35 @@ export default function CreateServerModal({
           </div>
 
           {exceedsLiveCap && (
-            <div className="flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
+            <div className="flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
               <span>
-                Note: Starting this alongside currently active servers would reach{" "}
+                Note: Starting this alongside active servers would reach{" "}
                 {(projectedActiveRam / 1024).toFixed(1)} GB, exceeding the{" "}
                 {((system?.memory.maxAllocatableRamMb ?? 0) / 1024).toFixed(1)} GB
-                safety cap. You can create it now and stop another server before
-                starting.
+                safety cap.
               </span>
             </div>
           )}
 
           {error && (
-            <div className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-300">
+            <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-300">
               {error}
             </div>
           )}
 
-          <div className="flex items-center justify-end gap-3 border-t border-[#232A38] pt-4">
+          <div className="flex items-center justify-end gap-3 border-t border-white/[0.06] pt-4">
             <button
               type="button"
               onClick={onClose}
-              className="rounded-lg border border-[#232A38] px-4 py-2 text-sm text-zinc-300 transition hover:bg-[#181D27]"
+              className="rounded-xl border border-white/[0.08] px-4 py-2 text-sm text-zinc-300 transition hover:bg-white/5"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={!canSubmit}
-              className="inline-flex items-center gap-2 rounded-lg bg-amber-500 px-4 py-2 font-display text-sm font-semibold text-zinc-950 transition hover:bg-amber-400 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-xl bg-[#1BD96A] px-4 py-2 font-display text-sm font-bold text-[#09130D] transition hover:bg-[#2EE37A] disabled:cursor-not-allowed disabled:opacity-50"
             >
               {submitting ? (
                 <>
@@ -724,7 +719,7 @@ export default function CreateServerModal({
             </button>
           </div>
         </form>
-      </div>
+      </AnimatedContent>
     </div>
   );
 }
