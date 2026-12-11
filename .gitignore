@@ -1,0 +1,17 @@
+# Secrets & SSH Keys
+*.key
+*.key.pub
+*.pem
+.env
+.env.*
+!.env.example
+
+# Next.js / Node
+/node_modules
+/.next/
+/out/
+/build
+next-env.d.ts
+*.tsbuildinfo
+.vercel
+npm-debug.log*
