@@ -26,32 +26,33 @@ export default function ClickSpark({
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const sparksRef = useRef<Spark[]>([]);
+  const rafRef = useRef<number>(0);
 
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const parent = canvas.parentElement;
-    if (!parent) return;
 
     const resize = () => {
-      const rect = parent.getBoundingClientRect();
-      canvas.width = rect.width;
-      canvas.height = rect.height;
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
     };
     resize();
-    const ro = new ResizeObserver(resize);
-    ro.observe(parent);
-    return () => ro.disconnect();
+    window.addEventListener("resize", resize, { passive: true });
+    return () => {
+      window.removeEventListener("resize", resize);
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    };
   }, []);
 
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
+  const drawFrame = useCallback(
+    (now: number) => {
+      const canvas = canvasRef.current;
+      const ctx = canvas?.getContext("2d");
+      if (!canvas || !ctx) {
+        rafRef.current = 0;
+        return;
+      }
 
-    let rafId = 0;
-    const draw = (now: number) => {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       sparksRef.current = sparksRef.current.filter((spark) => {
         const elapsed = now - spark.startTime;
@@ -78,12 +79,15 @@ export default function ClickSpark({
         return true;
       });
       ctx.globalAlpha = 1;
-      rafId = requestAnimationFrame(draw);
-    };
 
-    rafId = requestAnimationFrame(draw);
-    return () => cancelAnimationFrame(rafId);
-  }, [sparkColor, sparkRadius, sparkSize, duration]);
+      if (sparksRef.current.length > 0) {
+        rafRef.current = requestAnimationFrame(drawFrame);
+      } else {
+        rafRef.current = 0;
+      }
+    },
+    [sparkColor, sparkRadius, sparkSize, duration]
+  );
 
   const handleClick = useCallback(
     (e: React.MouseEvent<HTMLDivElement>) => {
@@ -93,30 +97,27 @@ export default function ClickSpark({
       ) {
         return;
       }
-      const canvas = canvasRef.current;
-      if (!canvas) return;
-      const rect = canvas.getBoundingClientRect();
-      const x = e.clientX - rect.left;
-      const y = e.clientY - rect.top;
       const now = performance.now();
-
       for (let i = 0; i < sparkCount; i++) {
         sparksRef.current.push({
-          x,
-          y,
+          x: e.clientX,
+          y: e.clientY,
           angle: (2 * Math.PI * i) / sparkCount,
           startTime: now,
         });
       }
+      if (!rafRef.current) {
+        rafRef.current = requestAnimationFrame(drawFrame);
+      }
     },
-    [sparkCount]
+    [sparkCount, drawFrame]
   );
 
   return (
     <div onClick={handleClick} className="relative min-h-screen w-full">
       <canvas
         ref={canvasRef}
-        className="pointer-events-none absolute inset-0 z-50 block h-full w-full"
+        className="pointer-events-none fixed inset-0 z-50 block h-full w-full"
       />
       {children}
     </div>

@@ -42,7 +42,24 @@ export default function LoginForm() {
 
   return (
     <AnimatedContent>
-      <GlassSurface className="p-8">
+      <GlassSurface
+        width="100%"
+        height="auto"
+        borderRadius={28}
+        borderWidth={0.07}
+        blur={11}
+        brightness={50}
+        opacity={0.93}
+        displace={0.5}
+        distortionScale={-180}
+        redOffset={0}
+        greenOffset={10}
+        blueOffset={20}
+        backgroundOpacity={0.1}
+        saturation={1}
+        renderer="auto"
+      >
+        <div className="w-full p-8">
         <div className="mb-7 flex items-center gap-3.5">
           <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-white/15 bg-white/[0.06] text-white">
             <BrandLogo className="h-7 w-7" />
@@ -113,6 +130,7 @@ export default function LoginForm() {
             {!loading && <ArrowRight className="h-4 w-4" />}
           </button>
         </form>
+        </div>
       </GlassSurface>
     </AnimatedContent>
   );

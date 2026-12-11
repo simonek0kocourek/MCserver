@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import { ImagePlus, Loader2, Save, Trash2, Upload, X } from "lucide-react";
 import BrandLogo from "@/components/BrandLogo";
 import AnimatedContent from "@/components/reactbits/AnimatedContent";
-import GlassSurface from "@/components/reactbits/GlassSurface";
 import type { McServer } from "@/lib/types";
 
 const MC_COLOR_CHIPS = [
@@ -219,7 +218,7 @@ export default function ServerIdentityModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
       <AnimatedContent className="w-full max-w-xl">
-        <GlassSurface className="shadow-2xl">
+        <div data-lenis-prevent className="mc-panel-glass overflow-hidden rounded-2xl shadow-2xl">
           <div className="flex items-center justify-between border-b border-white/[0.08] px-6 py-4">
             <div>
               <p className="font-mono text-[11px] uppercase tracking-wider text-[#6EE7A8]">
@@ -387,7 +386,7 @@ export default function ServerIdentityModal({
               </button>
             </div>
           </form>
-        </GlassSurface>
+        </div>
       </AnimatedContent>
     </div>
   );

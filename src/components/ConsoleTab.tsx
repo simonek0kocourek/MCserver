@@ -9,7 +9,6 @@ import {
   Send,
 } from "lucide-react";
 import AnimatedContent from "@/components/reactbits/AnimatedContent";
-import GlassSurface from "@/components/reactbits/GlassSurface";
 import type { ConsoleLogEntry, McServer, ServerStatus } from "@/lib/types";
 
 type LogLevelFilter = "all" | "error" | "warn" | "info";
@@ -290,7 +289,7 @@ export default function ConsoleTab({
 
   return (
     <AnimatedContent className={expanded ? "fixed inset-4 z-40" : ""}>
-      <GlassSurface interactive={false} className="flex h-full flex-col">
+      <div className="mc-panel-glass flex h-full flex-col overflow-hidden rounded-2xl">
         {/* Clean Modrinth Console Header */}
         <div className="space-y-3 border-b border-white/[0.06] px-5 py-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -490,7 +489,7 @@ export default function ConsoleTab({
             Send
           </button>
         </form>
-      </GlassSurface>
+      </div>
     </AnimatedContent>
   );
 }

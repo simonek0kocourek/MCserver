@@ -18,7 +18,6 @@ import {
   X,
 } from "lucide-react";
 import AnimatedContent from "@/components/reactbits/AnimatedContent";
-import GlassSurface from "@/components/reactbits/GlassSurface";
 import type {
   InstalledModItem,
   McServer,
@@ -296,7 +295,7 @@ export default function ModsTab({ server }: { server: McServer }) {
 
   if (isVanilla) {
     return (
-      <GlassSurface className="p-10 text-center">
+      <div className="mc-panel-glass rounded-2xl p-10 text-center">
         <Package className="mx-auto mb-3 h-8 w-8 text-zinc-500" />
         <h3 className="font-display text-base font-semibold text-zinc-100">
           Vanilla Servers Do Not Support Mods or Plugins
@@ -306,13 +305,13 @@ export default function ModsTab({ server }: { server: McServer }) {
           <strong>Fabric</strong> / <strong>NeoForge</strong> instance for Modrinth mods
           and <code className="text-[#6EE7A8]">.mrpack</code> modpacks.
         </p>
-      </GlassSurface>
+      </div>
     );
   }
 
   return (
     <AnimatedContent className="space-y-4">
-      <GlassSurface interactive={false} className="flex flex-wrap items-center justify-between gap-3 p-2.5">
+      <div className="mc-panel-glass flex flex-wrap items-center justify-between gap-3 rounded-2xl p-2.5">
         <div className="inline-flex flex-wrap items-center gap-1 rounded-xl bg-black/30 p-1">
           <button
             type="button"
@@ -360,7 +359,7 @@ export default function ModsTab({ server }: { server: McServer }) {
           </span>{" "}
           &rarr; /{folderName}
         </div>
-      </GlassSurface>
+      </div>
 
       {feedback && (
         <div
@@ -421,7 +420,7 @@ export default function ModsTab({ server }: { server: McServer }) {
               {hits.map((hit) => {
                 const isBusy = installingId === hit.projectId;
                 return (
-                  <GlassSurface key={hit.projectId} className="flex flex-col justify-between p-4">
+                  <div key={hit.projectId} className="mc-panel-glass flex flex-col justify-between rounded-2xl p-4">
                     <div className="flex gap-3.5">
                       {hit.iconUrl ? (
                         // eslint-disable-next-line @next/next/no-img-element
@@ -480,7 +479,7 @@ export default function ModsTab({ server }: { server: McServer }) {
                         </button>
                       )}
                     </div>
-                  </GlassSurface>
+                  </div>
                 );
               })}
             </div>
@@ -518,7 +517,7 @@ export default function ModsTab({ server }: { server: McServer }) {
             </div>
           )}
 
-          <GlassSurface interactive={false}>
+          <div className="mc-panel-glass overflow-hidden rounded-2xl">
             {loadingInstalled ? (
               <div className="flex items-center justify-center gap-2 p-10 font-mono text-xs text-[#A3B0C2]">
                 <Loader2 className="h-4 w-4 animate-spin text-[#1BD96A]" />
@@ -610,12 +609,12 @@ export default function ModsTab({ server }: { server: McServer }) {
                 })}
               </div>
             )}
-          </GlassSurface>
+          </div>
         </div>
       )}
 
       {subTab === "mrpack" && (
-        <GlassSurface className="space-y-4 p-5">
+        <div className="mc-panel-glass space-y-4 rounded-2xl p-5">
           <div>
             <h3 className="font-display text-base font-bold text-white">
               Import Modrinth Modpack (.mrpack)
@@ -784,7 +783,7 @@ export default function ModsTab({ server }: { server: McServer }) {
               </div>
             </div>
           )}
-        </GlassSurface>
+        </div>
       )}
     </AnimatedContent>
   );

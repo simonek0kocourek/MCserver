@@ -79,7 +79,12 @@ void main() {
   float cornerGlow = exp(-pow(length(uv - vec2(0.86, 0.92)) * 1.6, 2.0)) * 0.12;
   col += emeraldCore * cornerGlow;
 
-  float grain = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) * 0.010;
+  // Subtle architectural grid lines so liquid glass distortion visibly refracts crisp geometry
+  vec2 gridUv = fract(uv * vec2(26.0, 15.0));
+  float gridLine = (smoothstep(0.975, 1.0, gridUv.x) + smoothstep(0.975, 1.0, gridUv.y)) * 0.045;
+  col += vec3(0.18, 0.92, 0.54) * gridLine * mix(0.45, 1.0, edgeMask);
+
+  float grain = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) * 0.008;
   col += grain;
 
   fragColor = vec4(col, 1.0);
@@ -164,17 +169,19 @@ export default function AuroraShaderBg() {
     window.addEventListener("mousemove", onMove, { passive: true });
 
     const resize = () => {
-      const scale = 0.65;
+      const scale = 0.42;
       canvas.width = Math.max(1, Math.floor(window.innerWidth * scale));
       canvas.height = Math.max(1, Math.floor(window.innerHeight * scale));
       gl.viewport(0, 0, canvas.width, canvas.height);
     };
     resize();
-    window.addEventListener("resize", resize);
+    window.addEventListener("resize", resize, { passive: true });
 
     let raf = 0;
     const start = performance.now();
     const render = (now: number) => {
+      raf = 0;
+      if (document.hidden) return;
       mouse.x += (mouse.tx - mouse.x) * 0.04;
       mouse.y += (mouse.ty - mouse.y) * 0.04;
 
@@ -188,10 +195,15 @@ export default function AuroraShaderBg() {
       gl.drawArrays(gl.TRIANGLES, 0, 6);
       raf = requestAnimationFrame(render);
     };
+    const onVis = () => {
+      if (!document.hidden && !raf) raf = requestAnimationFrame(render);
+    };
+    document.addEventListener("visibilitychange", onVis);
     raf = requestAnimationFrame(render);
 
     return () => {
       cancelAnimationFrame(raf);
+      document.removeEventListener("visibilitychange", onVis);
       window.removeEventListener("mousemove", onMove);
       window.removeEventListener("resize", resize);
       gl.deleteBuffer(buf);

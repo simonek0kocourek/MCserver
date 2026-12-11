@@ -6,6 +6,24 @@ import GlassSurface from "@/components/reactbits/GlassSurface";
 import GlowProgressBar from "@/components/reactbits/GlowProgressBar";
 import type { McServer, SystemTelemetry } from "@/lib/types";
 
+const LIQUID_CARD_PROPS = {
+  width: "100%" as const,
+  height: 132,
+  borderRadius: 24,
+  borderWidth: 0.07,
+  blur: 11,
+  brightness: 50,
+  opacity: 0.93,
+  displace: 0.5,
+  distortionScale: -180,
+  redOffset: 0,
+  greenOffset: 10,
+  blueOffset: 20,
+  backgroundOpacity: 0.1,
+  saturation: 1,
+  renderer: "auto" as const,
+};
+
 export default function TelemetryStrip({
   system,
   activeServer,
@@ -26,9 +44,9 @@ export default function TelemetryStrip({
   if (!system) {
     return (
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        <div className="rb-glass-surface h-32 animate-pulse rounded-2xl" />
-        <div className="rb-glass-surface h-32 animate-pulse rounded-2xl" />
-        <div className="rb-glass-surface h-32 animate-pulse rounded-2xl" />
+        <div className="mc-panel-glass h-[132px] animate-pulse rounded-3xl" />
+        <div className="mc-panel-glass h-[132px] animate-pulse rounded-3xl" />
+        <div className="mc-panel-glass h-[132px] animate-pulse rounded-3xl" />
       </div>
     );
   }
@@ -48,73 +66,79 @@ export default function TelemetryStrip({
   return (
     <section className="grid grid-cols-1 gap-4 md:grid-cols-3">
       {/* Card 1: CPU usage */}
-      <GlassSurface backgroundOpacity={0.76} className="flex flex-col justify-between">
-        <div className="flex items-start justify-between px-5 pt-5 pb-2">
-          <div className="min-w-0">
-            <div className="flex items-baseline gap-2">
-              <span className="font-display text-3xl font-bold tracking-tight tabular-nums text-white">
-                <CountUp to={cpuPct} decimals={2} suffix="%" />
-              </span>
-              <span className="font-mono text-xs text-[#A3B0C2]">/ 100%</span>
+      <GlassSurface {...LIQUID_CARD_PROPS}>
+        <div className="flex h-full w-full flex-col justify-between">
+          <div className="flex items-start justify-between px-5 pt-5 pb-2">
+            <div className="min-w-0">
+              <div className="flex items-baseline gap-2">
+                <span className="font-display text-3xl font-bold tracking-tight tabular-nums text-white drop-shadow-[0_1px_8px_rgba(0,0,0,0.6)]">
+                  <CountUp to={cpuPct} decimals={2} suffix="%" />
+                </span>
+                <span className="font-mono text-xs text-[#CBD5E1]">/ 100%</span>
+              </div>
+              <div className="mt-2 text-sm font-medium text-[#E2E8F0] drop-shadow-[0_1px_6px_rgba(0,0,0,0.65)]">
+                CPU usage{" "}
+                <span className="font-mono text-xs text-[#B4C0D0]">
+                  &middot; {cpu.cores} vCPU (load {cpu.loadAvg[0]?.toFixed(2) ?? "0.00"})
+                </span>
+              </div>
             </div>
-            <div className="mt-2 text-sm font-medium text-[#D5DCE6]">
-              CPU usage{" "}
-              <span className="font-mono text-xs text-[#9AA6B8]">
-                &middot; {cpu.cores} vCPU (load {cpu.loadAvg[0]?.toFixed(2) ?? "0.00"})
-              </span>
-            </div>
+            <Cpu className="h-6 w-6 shrink-0 text-[#CBD5E1]" />
           </div>
-          <Cpu className="h-6 w-6 shrink-0 text-[#9AA6B8]" />
+          <GlowProgressBar percent={cpuPct} />
         </div>
-        <GlowProgressBar percent={cpuPct} />
       </GlassSurface>
 
       {/* Card 2: Memory allocation */}
-      <GlassSurface backgroundOpacity={0.76} className="flex flex-col justify-between">
-        <div className="flex items-start justify-between px-5 pt-5 pb-2">
-          <div className="min-w-0">
-            <div className="flex items-baseline gap-2">
-              <span className="font-display text-3xl font-bold tracking-tight tabular-nums text-white">
-                <CountUp to={activeGib} decimals={1} suffix=" GiB" />
-              </span>
-              <span className="font-mono text-xs text-[#A3B0C2]">
-                / {maxSafeGib.toFixed(1)} GiB cap
-              </span>
+      <GlassSurface {...LIQUID_CARD_PROPS}>
+        <div className="flex h-full w-full flex-col justify-between">
+          <div className="flex items-start justify-between px-5 pt-5 pb-2">
+            <div className="min-w-0">
+              <div className="flex items-baseline gap-2">
+                <span className="font-display text-3xl font-bold tracking-tight tabular-nums text-white drop-shadow-[0_1px_8px_rgba(0,0,0,0.6)]">
+                  <CountUp to={activeGib} decimals={1} suffix=" GiB" />
+                </span>
+                <span className="font-mono text-xs text-[#CBD5E1]">
+                  / {maxSafeGib.toFixed(1)} GiB cap
+                </span>
+              </div>
+              <div className="mt-2 text-sm font-medium text-[#E2E8F0] drop-shadow-[0_1px_6px_rgba(0,0,0,0.65)]">
+                Memory{" "}
+                <span className="font-mono text-xs text-[#B4C0D0]">
+                  &middot; OS {hostUsedGib.toFixed(1)} GiB ({(memory.reservedRamMb / 1024).toFixed(0)} GiB reserve)
+                </span>
+              </div>
             </div>
-            <div className="mt-2 text-sm font-medium text-[#D5DCE6]">
-              Memory{" "}
-              <span className="font-mono text-xs text-[#9AA6B8]">
-                &middot; OS {hostUsedGib.toFixed(1)} GiB ({(memory.reservedRamMb / 1024).toFixed(0)} GiB reserve)
-              </span>
-            </div>
+            <Database className="h-6 w-6 shrink-0 text-[#CBD5E1]" />
           </div>
-          <Database className="h-6 w-6 shrink-0 text-[#9AA6B8]" />
+          <GlowProgressBar percent={activeServer ? memPct : 0} />
         </div>
-        <GlowProgressBar percent={activeServer ? memPct : 0} />
       </GlassSurface>
 
       {/* Card 3: Storage usage */}
-      <GlassSurface backgroundOpacity={0.76} className="flex flex-col justify-between">
-        <div className="flex items-start justify-between px-5 pt-5 pb-2">
-          <div className="min-w-0">
-            <div className="flex items-baseline gap-2">
-              <span className="font-display text-3xl font-bold tracking-tight tabular-nums text-white">
-                <CountUp to={disk.usedGb} decimals={1} suffix=" GB" />
-              </span>
-              <span className="font-mono text-xs text-[#A3B0C2]">
-                / {disk.totalGb.toFixed(1)} GB
-              </span>
+      <GlassSurface {...LIQUID_CARD_PROPS}>
+        <div className="flex h-full w-full flex-col justify-between">
+          <div className="flex items-start justify-between px-5 pt-5 pb-2">
+            <div className="min-w-0">
+              <div className="flex items-baseline gap-2">
+                <span className="font-display text-3xl font-bold tracking-tight tabular-nums text-white drop-shadow-[0_1px_8px_rgba(0,0,0,0.6)]">
+                  <CountUp to={disk.usedGb} decimals={1} suffix=" GB" />
+                </span>
+                <span className="font-mono text-xs text-[#CBD5E1]">
+                  / {disk.totalGb.toFixed(1)} GB
+                </span>
+              </div>
+              <div className="mt-2 text-sm font-medium text-[#E2E8F0] drop-shadow-[0_1px_6px_rgba(0,0,0,0.65)]">
+                Storage usage{" "}
+                <span className="font-mono text-xs text-[#B4C0D0]">
+                  &middot; {disk.freeGb.toFixed(1)} GB free
+                </span>
+              </div>
             </div>
-            <div className="mt-2 text-sm font-medium text-[#D5DCE6]">
-              Storage usage{" "}
-              <span className="font-mono text-xs text-[#9AA6B8]">
-                &middot; {disk.freeGb.toFixed(1)} GB free
-              </span>
-            </div>
+            <Folder className="h-6 w-6 shrink-0 text-[#CBD5E1]" />
           </div>
-          <Folder className="h-6 w-6 shrink-0 text-[#9AA6B8]" />
+          <GlowProgressBar percent={diskPct} />
         </div>
-        <GlowProgressBar percent={diskPct} />
       </GlassSurface>
     </section>
   );

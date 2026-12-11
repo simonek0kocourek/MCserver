@@ -14,7 +14,6 @@ import {
   X,
 } from "lucide-react";
 import AnimatedContent from "@/components/reactbits/AnimatedContent";
-import GlassSurface from "@/components/reactbits/GlassSurface";
 import type {
   LoaderVersionOption,
   McServer,
@@ -306,7 +305,7 @@ export default function CreateServerModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
       <AnimatedContent className="max-h-[92vh] w-full max-w-2xl">
-        <GlassSurface interactive={false} className="max-h-[92vh] overflow-y-auto shadow-2xl">
+        <div data-lenis-prevent className="mc-panel-glass max-h-[92vh] overflow-y-auto rounded-2xl shadow-2xl">
         <div className="flex items-center justify-between border-b border-white/[0.06] px-6 py-4">
           <div>
             <p className="font-mono text-[11px] uppercase tracking-wider text-[#6EE7A8]">
@@ -721,7 +720,7 @@ export default function CreateServerModal({
             </button>
           </div>
         </form>
-        </GlassSurface>
+        </div>
       </AnimatedContent>
     </div>
   );

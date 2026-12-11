@@ -69,6 +69,40 @@ input[type="range"].modrinth-slider::-moz-range-thumb {
   cursor: pointer;
 }
 
+/* Lightweight GPU-composited dark panel for scrolling/high-frequency surfaces */
+.mc-panel-glass {
+  background: linear-gradient(
+    145deg,
+    rgba(19, 23, 30, 0.86) 0%,
+    rgba(12, 15, 20, 0.88) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow:
+    0 12px 32px -12px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  contain: layout style;
+}
+
+/* Lenis smooth scroll base rules */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+
+.lenis.lenis-stopped {
+  overflow: clip;
+}
+
 /* React Bits Liquid Glass Surface */
 .rb-glass-surface {
   background: linear-gradient(

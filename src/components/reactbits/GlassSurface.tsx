@@ -100,8 +100,6 @@ export interface GlassSurfaceProps {
   renderer?: GlassSurfaceRenderer;
   backdrop?: RefObject<Element | null> | Element | null;
   shape?: string;
-  interactive?: boolean;
-  spotlightColor?: string;
   className?: string;
   style?: CSSProperties;
 }
@@ -1217,8 +1215,8 @@ const GLOW = {
 };
 
 const SVG_SHADOW = [
-  '0 0 1px 0 rgba(255, 255, 255, 0.14) inset',
-  '0 0 12px 2px rgba(255, 255, 255, 0.03) inset',
+  '0 0 2px 1px light-dark(color-mix(in oklch, black, transparent 85%), color-mix(in oklch, white, transparent 65%)) inset',
+  '0 0 10px 4px light-dark(color-mix(in oklch, black, transparent 90%), color-mix(in oklch, white, transparent 85%)) inset',
   '0px 4px 16px rgba(17, 17, 26, 0.05)',
   '0px 8px 24px rgba(17, 17, 26, 0.05)',
   '0px 16px 56px rgba(17, 17, 26, 0.05)',
@@ -1238,26 +1236,26 @@ const FALLBACK_SHADOW = [
 ].join(', ');
 
 const SHEEN =
-  'linear-gradient(135deg, rgba(255, 255, 255, 0.07) 0%, transparent 42%, transparent 64%, rgba(255, 255, 255, 0.02) 100%)';
+  'linear-gradient(135deg, light-dark(hsl(0 0% 100% / 0.42), hsl(0 0% 100% / 0.14)) 0%, transparent 42%, transparent 64%, light-dark(hsl(0 0% 100% / 0.18), hsl(0 0% 100% / 0.05)) 100%)';
 
 const RIM =
-  'linear-gradient(150deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.04) 45%, rgba(255, 255, 255, 0.02) 60%, rgba(255, 255, 255, 0.12))';
+  'linear-gradient(150deg, light-dark(hsl(0 0% 100% / 0.7), hsl(0 0% 100% / 0.34)), light-dark(hsl(0 0% 100% / 0.1), hsl(0 0% 100% / 0.03)) 45%, light-dark(hsl(0 0% 100% / 0.08), hsl(0 0% 100% / 0.02)) 60%, light-dark(hsl(0 0% 100% / 0.42), hsl(0 0% 100% / 0.18)))';
 
 const RING = 'linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0)';
 
 const GlassSurface = ({
   children,
-  width = '100%',
-  height = 'auto',
-  borderRadius = 16,
-  borderWidth = 0.06,
-  brightness = 46,
-  opacity = 0.9,
-  blur = 14,
-  displace = 0.35,
-  backgroundOpacity = 0.72,
-  saturation = 1.2,
-  distortionScale = -120,
+  width = 200,
+  height = 80,
+  borderRadius = 20,
+  borderWidth = 0.07,
+  brightness = 50,
+  opacity = 0.93,
+  blur = 11,
+  displace = 0,
+  backgroundOpacity = 0,
+  saturation = 1,
+  distortionScale = -180,
   redOffset = 0,
   greenOffset = 10,
   blueOffset = 20,
@@ -1268,8 +1266,6 @@ const GlassSurface = ({
   renderer = 'auto',
   backdrop,
   shape,
-  interactive = true,
-  spotlightColor = 'rgba(27, 217, 106, 0.12)',
   className = '',
   style = {}
 }: GlassSurfaceProps) => {
@@ -1290,8 +1286,6 @@ const GlassSurface = ({
   const [boxSize, setBoxSize] = useState<string>('');
   const [loaded, setLoaded] = useState<{ src: string; image: HTMLImageElement | null }>({ src: '', image: null });
   const [art, setArt] = useState<ShapeArt | null>(null);
-  const [spotPos, setSpotPos] = useState({ x: 0, y: 0 });
-  const [spotHover, setSpotHover] = useState(false);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const feImageRef = useRef<SVGFEImageElement>(null);
@@ -1435,7 +1429,7 @@ const GlassSurface = ({
             ? 'still'
             : 'element'
     );
-  }, [backdrop]);
+  });
 
   const canMirror = Boolean(engine?.mirror) && !mirrorFailed;
   const wantsWebgl =
@@ -1799,8 +1793,8 @@ const GlassSurface = ({
       : {};
 
   const frost = blurSupported
-    ? `rgba(13, 16, 22, ${Math.min(0.9, 0.42 + backgroundOpacity * 0.58)})`
-    : 'rgba(13, 16, 22, 0.9)';
+    ? `light-dark(hsl(0 0% 100% / ${0.12 + backgroundOpacity * 0.5}), hsl(0 0% 100% / ${0.04 + backgroundOpacity * 0.3}))`
+    : 'light-dark(hsl(0 0% 100% / 0.72), hsl(0 0% 12% / 0.72))';
   const fallbackFilter = `blur(12px) saturate(${saturation * 1.4}) brightness(1.04)`;
 
   const modeStyle: CSSProperties =
@@ -1808,10 +1802,9 @@ const GlassSurface = ({
       ? { boxShadow: WEBGL_SHADOW }
       : refractive
         ? {
-            background: `rgba(13, 16, 22, ${backgroundOpacity})`,
-            backdropFilter: `url(#${filterId}) saturate(${saturation}) blur(14px)`,
-            WebkitBackdropFilter: `blur(14px) saturate(${saturation})`,
-            boxShadow: `${SVG_SHADOW}, inset 0 1px 0 rgba(255,255,255,0.1)`
+            background: `light-dark(hsl(0 0% 100% / ${backgroundOpacity}), hsl(0 0% 0% / ${backgroundOpacity}))`,
+            backdropFilter: `url(#${filterId}) saturate(${saturation})`,
+            boxShadow: SVG_SHADOW
           }
         : {
             background: frost,
@@ -1823,7 +1816,7 @@ const GlassSurface = ({
   const containerStyle = {
     ...style,
     width: typeof width === 'number' ? `${width}px` : width,
-    height: height === 'auto' ? undefined : typeof height === 'number' ? `${height}px` : height,
+    height: typeof height === 'number' ? `${height}px` : height,
     borderRadius: `${borderRadius}px`,
     ...modeStyle,
     ...shapeStyle
@@ -1832,14 +1825,7 @@ const GlassSurface = ({
   return (
     <div
       ref={containerRef}
-      onMouseMove={(e) => {
-        if (!interactive || !containerRef.current) return;
-        const r = containerRef.current.getBoundingClientRect();
-        setSpotPos({ x: e.clientX - r.left, y: e.clientY - r.top });
-      }}
-      onMouseEnter={() => interactive && setSpotHover(true)}
-      onMouseLeave={() => interactive && setSpotHover(false)}
-      className={`relative overflow-hidden transition-opacity duration-[260ms] ease-out ${className}`}
+      className={`relative flex items-center justify-center overflow-hidden transition-opacity duration-[260ms] ease-out focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:[outline-color:light-dark(#007aff,#0a84ff)] ${className}`}
       style={containerStyle}
     >
       <svg
@@ -1987,17 +1973,7 @@ const GlassSurface = ({
         />
       )}
 
-      {interactive && (
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute -inset-px transition-opacity duration-300"
-          style={{
-            opacity: spotHover ? 1 : 0,
-            background: `radial-gradient(460px circle at ${spotPos.x}px ${spotPos.y}px, ${spotlightColor}, transparent 62%)`
-          }}
-        />
-      )}
-      <div className="relative z-[1] h-full w-full rounded-[inherit]">
+      <div className="relative z-[1] flex h-full w-full items-center justify-center rounded-[inherit] p-0">
         {children}
       </div>
     </div>

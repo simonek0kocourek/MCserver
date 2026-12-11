@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Check, Code2, Loader2, Shield, Sliders, Trash2, UserPlus } from "lucide-react";
 import AnimatedContent from "@/components/reactbits/AnimatedContent";
-import GlassSurface from "@/components/reactbits/GlassSurface";
 import type { McServer, WhitelistEntry } from "@/lib/types";
 
 const KNOWN_FIELDS: {
@@ -209,7 +208,7 @@ export default function ConfigTab({ server }: { server: McServer }) {
 
   return (
     <AnimatedContent className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-      <GlassSurface interactive={false} className="lg:col-span-8">
+      <div className="mc-panel-glass overflow-hidden rounded-2xl lg:col-span-8">
         <div>
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] px-5 py-4">
           <div className="flex items-center gap-2.5">
@@ -357,9 +356,9 @@ export default function ConfigTab({ server }: { server: McServer }) {
           </div>
         )}
         </div>
-      </GlassSurface>
+      </div>
 
-      <GlassSurface className="flex flex-col lg:col-span-4">
+      <div className="mc-panel-glass flex flex-col overflow-hidden rounded-2xl lg:col-span-4">
         <div className="flex items-center justify-between border-b border-white/[0.06] px-4 py-4">
           <div className="flex items-center gap-2">
             <Shield className="h-4 w-4 text-[#1BD96A]" />
@@ -425,7 +424,7 @@ export default function ConfigTab({ server }: { server: McServer }) {
             ))
           )}
         </div>
-      </GlassSurface>
+      </div>
     </AnimatedContent>
   );
 }
