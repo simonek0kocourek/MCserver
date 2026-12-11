@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Code2, Loader2, Save, Shield, Sliders, Trash2, UserPlus } from "lucide-react";
 import AnimatedContent from "@/components/reactbits/AnimatedContent";
-import SpotlightCard from "@/components/reactbits/SpotlightCard";
+import GlassSurface from "@/components/reactbits/GlassSurface";
 import type { McServer, WhitelistEntry } from "@/lib/types";
 
 const KNOWN_FIELDS: {
@@ -186,10 +186,8 @@ export default function ConfigTab({ server }: { server: McServer }) {
 
   return (
     <AnimatedContent className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-      <form
-        onSubmit={handleSaveProperties}
-        className="rounded-2xl border border-white/[0.06] bg-[#22252B] lg:col-span-8"
-      >
+      <GlassSurface interactive={false} className="lg:col-span-8">
+        <form onSubmit={handleSaveProperties}>
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] px-5 py-4">
           <div className="flex items-center gap-2.5">
             <Sliders className="h-4 w-4 text-[#1BD96A]" />
@@ -322,9 +320,10 @@ export default function ConfigTab({ server }: { server: McServer }) {
             })}
           </div>
         )}
-      </form>
+        </form>
+      </GlassSurface>
 
-      <SpotlightCard className="flex flex-col lg:col-span-4">
+      <GlassSurface className="flex flex-col lg:col-span-4">
         <div className="flex items-center justify-between border-b border-white/[0.06] px-4 py-4">
           <div className="flex items-center gap-2">
             <Shield className="h-4 w-4 text-[#1BD96A]" />
@@ -390,7 +389,7 @@ export default function ConfigTab({ server }: { server: McServer }) {
             ))
           )}
         </div>
-      </SpotlightCard>
+      </GlassSurface>
     </AnimatedContent>
   );
 }

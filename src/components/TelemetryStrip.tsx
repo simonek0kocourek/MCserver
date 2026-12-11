@@ -3,7 +3,7 @@
 import { useEffect, useId, useState } from "react";
 import { Cpu, HardDrive, MemoryStick, ShieldCheck } from "lucide-react";
 import CountUp from "@/components/reactbits/CountUp";
-import SpotlightCard from "@/components/reactbits/SpotlightCard";
+import GlassSurface from "@/components/reactbits/GlassSurface";
 import type { SystemTelemetry } from "@/lib/types";
 
 function Sparkline({
@@ -39,7 +39,7 @@ function Sparkline({
     >
       <defs>
         <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor={color} stopOpacity="0.32" />
+          <stop offset="0%" stopColor={color} stopOpacity="0.38" />
           <stop offset="100%" stopColor={color} stopOpacity="0" />
         </linearGradient>
       </defs>
@@ -48,7 +48,7 @@ function Sparkline({
         d={linePath}
         fill="none"
         stroke={color}
-        strokeWidth="1.75"
+        strokeWidth="1.8"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
@@ -72,18 +72,18 @@ export default function TelemetryStrip({
 
   if (agentError && !system) {
     return (
-      <div className="rounded-2xl border border-red-500/30 bg-red-950/20 px-4 py-3 text-sm text-red-300">
+      <GlassSurface className="border-red-500/30 px-4 py-3 text-sm text-red-300">
         Unable to reach Oracle backend agent: {agentError}
-      </div>
+      </GlassSurface>
     );
   }
 
   if (!system) {
     return (
       <div className="grid grid-cols-1 gap-3.5 md:grid-cols-12">
-        <div className="h-28 animate-pulse rounded-2xl border border-white/[0.06] bg-[#22252B] md:col-span-3" />
-        <div className="h-28 animate-pulse rounded-2xl border border-white/[0.06] bg-[#22252B] md:col-span-3" />
-        <div className="h-28 animate-pulse rounded-2xl border border-white/[0.06] bg-[#22252B] md:col-span-6" />
+        <div className="rb-glass-surface h-28 animate-pulse rounded-2xl md:col-span-3" />
+        <div className="rb-glass-surface h-28 animate-pulse rounded-2xl md:col-span-3" />
+        <div className="rb-glass-surface h-28 animate-pulse rounded-2xl md:col-span-6" />
       </div>
     );
   }
@@ -99,18 +99,18 @@ export default function TelemetryStrip({
   const hostMemPct = Math.round((memory.usedHostRamMb / total) * 100);
 
   return (
-    <section className="grid grid-cols-1 gap-3.5 md:grid-cols-12">
+    <section className="grid grid-cols-1 gap-4 md:grid-cols-12">
       {/* CPU Card + Live Sparkline */}
-      <SpotlightCard
+      <GlassSurface
         className="p-4 md:col-span-3"
-        spotlightColor="rgba(56, 189, 248, 0.14)"
+        spotlightColor="rgba(56, 189, 248, 0.16)"
       >
         <div className="flex items-center justify-between">
-          <span className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider text-zinc-400">
+          <span className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider text-zinc-300">
             <Cpu className="h-3.5 w-3.5 text-sky-400" />
             CPU ({cpu.cores} vCPU)
           </span>
-          <span className="font-mono text-[11px] text-zinc-500">
+          <span className="font-mono text-[11px] text-zinc-400">
             load {cpu.loadAvg[0]?.toFixed(2) ?? "0.00"}
           </span>
         </div>
@@ -122,20 +122,20 @@ export default function TelemetryStrip({
         <div className="mt-1">
           <Sparkline values={cpuHistory} color="#38BDF8" />
         </div>
-      </SpotlightCard>
+      </GlassSurface>
 
       {/* Storage Card */}
-      <SpotlightCard
+      <GlassSurface
         className="flex flex-col justify-between p-4 md:col-span-3"
-        spotlightColor="rgba(27, 217, 106, 0.14)"
+        spotlightColor="rgba(27, 217, 106, 0.16)"
       >
         <div>
           <div className="flex items-center justify-between">
-            <span className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider text-zinc-400">
+            <span className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider text-zinc-300">
               <HardDrive className="h-3.5 w-3.5 text-[#1BD96A]" />
               Storage
             </span>
-            <span className="font-mono text-[11px] text-zinc-500">
+            <span className="font-mono text-[11px] text-zinc-400">
               {disk.usedPercent.toFixed(0)}% used
             </span>
           </div>
@@ -149,36 +149,36 @@ export default function TelemetryStrip({
         </div>
 
         <div className="mt-3 space-y-1.5">
-          <div className="h-2 w-full overflow-hidden rounded-full bg-[#111317]">
+          <div className="h-2 w-full overflow-hidden rounded-full bg-black/40">
             <div
               style={{ width: `${Math.min(100, disk.usedPercent)}%` }}
               className="h-full rounded-full bg-[#1BD96A] transition-all duration-500"
             />
           </div>
-          <div className="font-mono text-[11px] text-zinc-500">
-            <strong className="text-zinc-300">{disk.freeGb.toFixed(1)} GB</strong>{" "}
+          <div className="font-mono text-[11px] text-zinc-400">
+            <strong className="text-zinc-200">{disk.freeGb.toFixed(1)} GB</strong>{" "}
             available
           </div>
         </div>
-      </SpotlightCard>
+      </GlassSurface>
 
       {/* RAM Guardrail Card */}
-      <SpotlightCard
+      <GlassSurface
         className="flex flex-col justify-between p-4 md:col-span-6"
-        spotlightColor="rgba(27, 217, 106, 0.16)"
+        spotlightColor="rgba(27, 217, 106, 0.18)"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <MemoryStick className="h-4 w-4 text-[#1BD96A]" />
-            <span className="font-mono text-[11px] uppercase tracking-wider text-zinc-300">
-              RAM Guardrail
+            <span className="font-mono text-[11px] uppercase tracking-wider text-zinc-200">
+              Memory &amp; Guardrail
             </span>
-            <span className="rounded-full bg-[#111317] px-2 py-0.5 font-mono text-[10px] text-zinc-400">
+            <span className="rounded-full border border-white/[0.08] bg-black/35 px-2 py-0.5 font-mono text-[10px] text-zinc-300">
               {(memory.totalRamMb / 1024).toFixed(1)} GiB / 24 GB VM
             </span>
           </div>
 
-          <span className="inline-flex items-center gap-1 rounded-full border border-[#1BD96A]/25 bg-[#1BD96A]/10 px-2.5 py-0.5 font-mono text-[10px] text-[#6EE7A8]">
+          <span className="inline-flex items-center gap-1 rounded-full border border-[#1BD96A]/30 bg-[#1BD96A]/15 px-2.5 py-0.5 font-mono text-[10px] text-[#6EE7A8]">
             <ShieldCheck className="h-3 w-3" />
             {(memory.reservedRamMb / 1024).toFixed(1)} GiB OS Reserve
           </span>
@@ -195,7 +195,7 @@ export default function TelemetryStrip({
               / {(memory.maxAllocatableRamMb / 1024).toFixed(1)} GiB max heap
             </span>
           </div>
-          <span className="font-mono text-xs text-zinc-400">
+          <span className="font-mono text-xs text-zinc-300">
             Free:{" "}
             <strong className="text-[#1BD96A]">
               {(memory.remainingAllocatableRamMb / 1024).toFixed(1)} GiB
@@ -204,7 +204,7 @@ export default function TelemetryStrip({
         </div>
 
         <div className="mt-3 space-y-1.5">
-          <div className="flex h-3 w-full overflow-hidden rounded-full border border-white/[0.06] bg-[#111317]">
+          <div className="flex h-3 w-full overflow-hidden rounded-full border border-white/[0.08] bg-black/45">
             {activePct > 0 && (
               <div
                 style={{ width: `${activePct}%` }}
@@ -223,14 +223,14 @@ export default function TelemetryStrip({
               style={{
                 width: `${reservedPct}%`,
                 backgroundImage:
-                  "repeating-linear-gradient(-45deg, rgba(148,163,184,0.28), rgba(148,163,184,0.28) 4px, rgba(17,19,23,0.9) 4px, rgba(17,19,23,0.9) 8px)",
+                  "repeating-linear-gradient(-45deg, rgba(148,163,184,0.28), rgba(148,163,184,0.28) 4px, rgba(17,19,23,0.85) 4px, rgba(17,19,23,0.85) 8px)",
               }}
               className="h-full border-l border-white/10"
               title={`Locked OS Reserve: ${memory.reservedRamMb} MB`}
             />
           </div>
 
-          <div className="flex justify-between font-mono text-[11px] text-zinc-500">
+          <div className="flex justify-between font-mono text-[11px] text-zinc-400">
             <span>
               Host OS live usage: {(memory.usedHostRamMb / 1024).toFixed(1)} GiB (
               {hostMemPct}%)
@@ -238,7 +238,7 @@ export default function TelemetryStrip({
             <span>ARM64 Aikar G1GC</span>
           </div>
         </div>
-      </SpotlightCard>
+      </GlassSurface>
     </section>
   );
 }

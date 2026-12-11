@@ -17,7 +17,7 @@ import {
   Upload,
 } from "lucide-react";
 import AnimatedContent from "@/components/reactbits/AnimatedContent";
-import SpotlightCard from "@/components/reactbits/SpotlightCard";
+import GlassSurface from "@/components/reactbits/GlassSurface";
 import type {
   InstalledModItem,
   McServer,
@@ -282,7 +282,7 @@ export default function ModsTab({ server }: { server: McServer }) {
 
   if (isVanilla) {
     return (
-      <SpotlightCard className="p-10 text-center">
+      <GlassSurface className="p-10 text-center">
         <Package className="mx-auto mb-3 h-8 w-8 text-zinc-500" />
         <h3 className="font-display text-base font-semibold text-zinc-100">
           Vanilla Servers Do Not Support Mods or Plugins
@@ -292,13 +292,13 @@ export default function ModsTab({ server }: { server: McServer }) {
           <strong>Fabric</strong> / <strong>NeoForge</strong> instance for Modrinth mods
           and <code className="text-[#6EE7A8]">.mrpack</code> modpacks.
         </p>
-      </SpotlightCard>
+      </GlassSurface>
     );
   }
 
   return (
     <AnimatedContent className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/[0.06] bg-[#22252B] p-3">
+      <GlassSurface interactive={false} className="flex flex-wrap items-center justify-between gap-3 p-3">
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
@@ -346,7 +346,7 @@ export default function ModsTab({ server }: { server: McServer }) {
           </span>{" "}
           &rarr; /{folderName}
         </div>
-      </div>
+      </GlassSurface>
 
       {feedback && (
         <div
@@ -407,7 +407,7 @@ export default function ModsTab({ server }: { server: McServer }) {
               {hits.map((hit) => {
                 const isBusy = installingId === hit.projectId;
                 return (
-                  <SpotlightCard key={hit.projectId} className="flex flex-col justify-between p-4">
+                  <GlassSurface key={hit.projectId} className="flex flex-col justify-between p-4">
                     <div className="flex gap-3.5">
                       {hit.iconUrl ? (
                         // eslint-disable-next-line @next/next/no-img-element
@@ -466,7 +466,7 @@ export default function ModsTab({ server }: { server: McServer }) {
                         </button>
                       )}
                     </div>
-                  </SpotlightCard>
+                  </GlassSurface>
                 );
               })}
             </div>
@@ -475,7 +475,7 @@ export default function ModsTab({ server }: { server: McServer }) {
       )}
 
       {subTab === "installed" && (
-        <div className="rounded-2xl border border-white/[0.06] bg-[#22252B]">
+        <GlassSurface interactive={false}>
           {loadingInstalled ? (
             <div className="p-8 text-center font-mono text-xs text-zinc-500">
               Scanning /{folderName}...
@@ -561,11 +561,11 @@ export default function ModsTab({ server }: { server: McServer }) {
               })}
             </div>
           )}
-        </div>
+        </GlassSurface>
       )}
 
       {subTab === "mrpack" && (
-        <SpotlightCard className="space-y-4 p-5">
+        <GlassSurface className="space-y-4 p-5">
           <div>
             <h3 className="font-display text-base font-bold text-white">
               Import Modrinth Modpack (.mrpack)
@@ -734,7 +734,7 @@ export default function ModsTab({ server }: { server: McServer }) {
               </div>
             </div>
           )}
-        </SpotlightCard>
+        </GlassSurface>
       )}
     </AnimatedContent>
   );

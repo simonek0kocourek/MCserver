@@ -11,6 +11,7 @@ import {
   X,
 } from "lucide-react";
 import AnimatedContent from "@/components/reactbits/AnimatedContent";
+import GlassSurface from "@/components/reactbits/GlassSurface";
 import ShinyText from "@/components/reactbits/ShinyText";
 import type { CrashAutoFix, CrashDiagnosis, McServer } from "@/lib/types";
 
@@ -129,7 +130,8 @@ export default function CrashInspectorModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-      <AnimatedContent className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-white/[0.08] bg-[#22252B] shadow-2xl">
+      <AnimatedContent className="max-h-[90vh] w-full max-w-2xl">
+        <GlassSurface interactive={false} className="max-h-[90vh] overflow-y-auto shadow-2xl">
         <div className="flex items-center justify-between border-b border-white/[0.06] px-6 py-4">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#1BD96A]/30 bg-[#1BD96A]/10 text-[#1BD96A]">
@@ -274,6 +276,7 @@ export default function CrashInspectorModal({
             </>
           ) : null}
         </div>
+        </GlassSurface>
       </AnimatedContent>
     </div>
   );

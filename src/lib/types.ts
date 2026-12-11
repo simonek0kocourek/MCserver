@@ -11,6 +11,9 @@ export type ServerStatus =
 export interface McServer {
   id: string;
   name: string;
+  motd?: string;
+  hasIcon?: boolean;
+  iconUpdatedAt?: number | null;
   software: ServerSoftware;
   mcVersion: string;
   loaderVersion?: string | null;
