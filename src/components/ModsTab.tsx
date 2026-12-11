@@ -298,15 +298,15 @@ export default function ModsTab({ server }: { server: McServer }) {
 
   return (
     <AnimatedContent className="space-y-4">
-      <GlassSurface interactive={false} className="flex flex-wrap items-center justify-between gap-3 p-3">
-        <div className="flex flex-wrap items-center gap-2">
+      <GlassSurface interactive={false} className="flex flex-wrap items-center justify-between gap-3 p-2.5">
+        <div className="inline-flex flex-wrap items-center gap-1 rounded-xl bg-black/30 p-1">
           <button
             type="button"
             onClick={() => setSubTab("browse")}
-            className={`rounded-xl px-4 py-2 font-display text-xs font-bold transition ${
+            className={`rounded-lg px-4 py-2 font-display text-xs font-bold transition ${
               subTab === "browse"
                 ? "bg-[#1BD96A] text-[#09130D]"
-                : "bg-[#16181C] text-zinc-300 hover:text-white"
+                : "text-zinc-300 hover:text-white"
             }`}
           >
             Browse Modrinth
@@ -317,10 +317,10 @@ export default function ModsTab({ server }: { server: McServer }) {
               setSubTab("installed");
               void loadInstalled();
             }}
-            className={`rounded-xl px-4 py-2 font-display text-xs font-bold transition ${
+            className={`rounded-lg px-4 py-2 font-display text-xs font-bold transition ${
               subTab === "installed"
                 ? "bg-[#1BD96A] text-[#09130D]"
-                : "bg-[#16181C] text-zinc-300 hover:text-white"
+                : "text-zinc-300 hover:text-white"
             }`}
           >
             Installed ({installed.length})
@@ -328,10 +328,10 @@ export default function ModsTab({ server }: { server: McServer }) {
           <button
             type="button"
             onClick={() => setSubTab("mrpack")}
-            className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 font-display text-xs font-bold transition ${
+            className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 font-display text-xs font-bold transition ${
               subTab === "mrpack"
                 ? "bg-[#1BD96A] text-[#09130D]"
-                : "bg-[#16181C] text-zinc-300 hover:text-white"
+                : "text-zinc-300 hover:text-white"
             }`}
           >
             <FileArchive className="h-3.5 w-3.5" />
@@ -441,7 +441,7 @@ export default function ModsTab({ server }: { server: McServer }) {
                         by {hit.author}
                       </span>
                       {hit.installed ? (
-                        <span className="inline-flex items-center gap-1.5 rounded-xl border border-[#1BD96A]/30 bg-[#1BD96A]/10 px-3 py-1.5 font-mono text-xs text-[#6EE7A8]">
+                        <span className="inline-flex items-center gap-1.5 rounded-xl bg-[#1BD96A]/15 px-3 py-1.5 font-mono text-xs text-[#6EE7A8]">
                           <CheckCircle2 className="h-3.5 w-3.5" />
                           Installed
                         </span>
@@ -538,10 +538,10 @@ export default function ModsTab({ server }: { server: McServer }) {
                         type="button"
                         disabled={busy}
                         onClick={() => void handleToggle(item.fileName)}
-                        className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-1.5 font-mono text-xs transition ${
+                        className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 font-mono text-xs transition ${
                           item.enabled
-                            ? "border-[#1BD96A]/30 bg-[#1BD96A]/10 text-[#6EE7A8] hover:bg-[#1BD96A]/20"
-                            : "border-white/[0.08] bg-[#16181C] text-zinc-400 hover:text-zinc-200"
+                            ? "bg-[#1BD96A]/15 text-[#6EE7A8] hover:bg-[#1BD96A]/25"
+                            : "bg-white/[0.06] text-zinc-400 hover:text-zinc-200"
                         }`}
                       >
                         <Power className="h-3.5 w-3.5" />
@@ -551,7 +551,7 @@ export default function ModsTab({ server }: { server: McServer }) {
                         type="button"
                         disabled={busy}
                         onClick={() => void handleDelete(item.fileName)}
-                        className="inline-flex items-center gap-1 rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-1.5 font-mono text-xs text-red-300 transition hover:bg-red-500/20"
+                        className="inline-flex items-center gap-1 rounded-xl bg-red-500/15 px-3 py-1.5 font-mono text-xs text-red-300 transition hover:bg-red-500/25"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>

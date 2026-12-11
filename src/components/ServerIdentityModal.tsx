@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ImagePlus, Loader2, Save, Trash2, Upload, X } from "lucide-react";
 import BrandLogo from "@/components/BrandLogo";
 import AnimatedContent from "@/components/reactbits/AnimatedContent";
@@ -127,19 +127,24 @@ export default function ServerIdentityModal({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const serverId = server?.id ?? null;
+  const serverRef = useRef(server);
+  serverRef.current = server;
+
   useEffect(() => {
-    if (!open || !server) return;
-    setName(server.name);
-    setMotd(server.motd ?? server.name);
+    const current = serverRef.current;
+    if (!open || !serverId || !current) return;
+    setName(current.name);
+    setMotd(current.motd ?? current.name);
     setIconBlob(null);
     setRemoveIcon(false);
     setError(null);
     setIconPreviewUrl(
-      server.hasIcon
-        ? `/api/panel/servers/${encodeURIComponent(server.id)}/icon?v=${server.iconUpdatedAt || Date.now()}`
+      current.hasIcon
+        ? `/api/panel/servers/${encodeURIComponent(current.id)}/icon?v=${current.iconUpdatedAt || Date.now()}`
         : null
     );
-  }, [open, server]);
+  }, [open, serverId]);
 
   if (!open || !server) return null;
 

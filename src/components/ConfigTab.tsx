@@ -202,7 +202,7 @@ export default function ConfigTab({ server }: { server: McServer }) {
             <button
               type="button"
               onClick={() => setRawMode((v) => !v)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-white/[0.08] bg-[#16181C] px-3 py-1.5 font-mono text-xs text-zinc-300 transition hover:border-white/20"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-white/[0.06] px-3 py-1.5 font-mono text-xs text-zinc-300 transition hover:bg-white/[0.12] hover:text-white"
             >
               <Code2 className="h-3.5 w-3.5" />
               {rawMode ? "Visual Editor" : "Raw File"}
@@ -253,7 +253,7 @@ export default function ConfigTab({ server }: { server: McServer }) {
                 return (
                   <label
                     key={field.key}
-                    className="flex cursor-pointer items-center justify-between rounded-xl border border-white/[0.06] bg-[#16181C] px-3.5 py-2.5 transition hover:border-white/15"
+                    className="flex cursor-pointer items-center justify-between rounded-xl bg-black/30 px-3.5 py-2.5 transition hover:bg-black/45"
                   >
                     <div>
                       <div className="text-xs font-semibold text-zinc-200">

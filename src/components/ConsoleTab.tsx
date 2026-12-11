@@ -2,19 +2,11 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  Ban,
-  Crown,
   Eraser,
   Maximize2,
   Minimize2,
-  RefreshCw,
   Search,
   Send,
-  Terminal,
-  UserMinus,
-  Users,
-  Wifi,
-  WifiOff,
 } from "lucide-react";
 import AnimatedContent from "@/components/reactbits/AnimatedContent";
 import GlassSurface from "@/components/reactbits/GlassSurface";
@@ -29,20 +21,97 @@ const QUICK_COMMANDS = [
   { label: "clear weather", cmd: "weather clear" },
 ];
 
-function classifyLog(line: string): "error" | "warn" | "info" {
-  if (/\[mc-agent ERROR\]|ERROR|Exception|FATAL/i.test(line)) return "error";
-  if (/\[mc-agent WARN\]|WARN/i.test(line)) return "warn";
-  return "info";
+interface ParsedLogLine {
+  time: string;
+  level: "ERROR" | "WARN" | "AGENT" | "CMD" | "INFO";
+  source: string | null;
+  message: string;
 }
 
-function getLogLineClass(line: string): string {
-  const lvl = classifyLog(line);
-  if (lvl === "error") return "text-red-400";
-  if (lvl === "warn") return "text-amber-300";
-  if (line.startsWith("> ")) return "text-[#6EE7A8] font-medium";
-  if (line.startsWith("[mc-agent]")) return "text-[#1BD96A]";
-  return "text-zinc-200";
+function parseLogEntry(entry: ConsoleLogEntry): ParsedLogLine {
+  const fallbackTime = entry.timestamp.slice(11, 19);
+  const raw = entry.line.trimEnd();
+
+  if (raw.startsWith("> ")) {
+    return {
+      time: fallbackTime,
+      level: "CMD",
+      source: null,
+      message: raw.slice(2),
+    };
+  }
+
+  if (raw.startsWith("[mc-agent")) {
+    const isErr = /ERROR/i.test(raw);
+    const isWarn = /WARN/i.test(raw);
+    const msg = raw.replace(/^\[mc-agent(?:\s+\w+)?\]\s*/i, "");
+    return {
+      time: fallbackTime,
+      level: isErr ? "ERROR" : isWarn ? "WARN" : "AGENT",
+      source: "agent",
+      message: msg,
+    };
+  }
+
+  // Standard Minecraft / Paper / Fabric / NeoForge format:
+  // [17:44:10] [Server thread/WARN] [minecraft/ServerGamePacketListenerImpl]: message
+  const mcMatch = raw.match(
+    /^\[(\d{2}:\d{2}:\d{2})(?:\.\d+)?\]\s+\[([^\]]+)\](?:\s+\[([^\]]+)\])?:\s*(.*)$/
+  );
+  if (mcMatch) {
+    const [, time, threadAndLevel, classTag, msg] = mcMatch;
+    const upper = threadAndLevel.toUpperCase();
+    const level: ParsedLogLine["level"] =
+      upper.includes("ERROR") || upper.includes("FATAL")
+        ? "ERROR"
+        : upper.includes("WARN")
+          ? "WARN"
+          : "INFO";
+
+    let cleanSource: string | null = null;
+    if (classTag) {
+      const lastSeg = classTag.split("/").pop() || classTag;
+      cleanSource = lastSeg.length > 26 ? lastSeg.slice(0, 24) + "…" : lastSeg;
+    }
+    return { time, level, source: cleanSource, message: msg };
+  }
+
+  const lower = raw.toLowerCase();
+  const level: ParsedLogLine["level"] =
+    lower.includes("error") || lower.includes("exception") || lower.includes("fatal")
+      ? "ERROR"
+      : lower.includes("warn")
+        ? "WARN"
+        : "INFO";
+
+  return { time: fallbackTime, level, source: null, message: raw };
 }
+
+function matchesLevelFilter(
+  level: ParsedLogLine["level"],
+  filter: LogLevelFilter
+): boolean {
+  if (filter === "all") return true;
+  if (filter === "error") return level === "ERROR";
+  if (filter === "warn") return level === "WARN";
+  return level === "INFO" || level === "AGENT" || level === "CMD";
+}
+
+const LEVEL_BADGE: Record<ParsedLogLine["level"], string> = {
+  INFO: "bg-white/[0.06] text-zinc-400",
+  WARN: "bg-amber-500/15 text-amber-300",
+  ERROR: "bg-red-500/20 text-red-300",
+  AGENT: "bg-[#1BD96A]/15 text-[#6EE7A8]",
+  CMD: "bg-sky-500/15 text-sky-300",
+};
+
+const MESSAGE_COLOR: Record<ParsedLogLine["level"], string> = {
+  INFO: "text-zinc-200",
+  WARN: "text-amber-100/90",
+  ERROR: "text-red-300",
+  AGENT: "text-[#A7F3D0]",
+  CMD: "text-sky-200 font-medium",
+};
 
 export default function ConsoleTab({
   server,
@@ -64,9 +133,7 @@ export default function ConsoleTab({
   const [searchQuery, setSearchQuery] = useState("");
   const [levelFilter, setLevelFilter] = useState<LogLevelFilter>("all");
   const [expanded, setExpanded] = useState(false);
-
-  const [actionBusy, setActionBusy] = useState<string | null>(null);
-  const [actionMsg, setActionMsg] = useState<string | null>(null);
+  const [cmdError, setCmdError] = useState<string | null>(null);
 
   const wsRef = useRef<WebSocket | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
@@ -94,9 +161,7 @@ export default function ConsoleTab({
       const ws = new WebSocket(wsUrl);
       wsRef.current = ws;
 
-      ws.onopen = () => {
-        setWsState("connected");
-      };
+      ws.onopen = () => setWsState("connected");
 
       ws.onmessage = (event) => {
         try {
@@ -125,9 +190,7 @@ export default function ConsoleTab({
           } else if (msg.type === "players" && msg.players) {
             onPlayersSync(server.id, msg.players);
           }
-        } catch {
-          // Ignore malformed message
-        }
+        } catch {}
       };
 
       ws.onclose = () => {
@@ -138,9 +201,7 @@ export default function ConsoleTab({
         }, 3000);
       };
 
-      ws.onerror = () => {
-        ws.close();
-      };
+      ws.onerror = () => ws.close();
     } catch {
       setWsState("disconnected");
       reconnectTimerRef.current = setTimeout(() => {
@@ -162,29 +223,27 @@ export default function ConsoleTab({
     };
   }, [connectWs]);
 
-  const filteredLogs = useMemo(() => {
+  const parsedAndFiltered = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return logs.filter((entry) => {
-      if (levelFilter !== "all" && classifyLog(entry.line) !== levelFilter) {
-        return false;
-      }
-      if (q && !entry.line.toLowerCase().includes(q)) {
-        return false;
-      }
-      return true;
-    });
+    return logs
+      .map((entry) => ({ raw: entry, parsed: parseLogEntry(entry) }))
+      .filter(({ raw, parsed }) => {
+        if (!matchesLevelFilter(parsed.level, levelFilter)) return false;
+        if (q && !raw.line.toLowerCase().includes(q)) return false;
+        return true;
+      });
   }, [logs, searchQuery, levelFilter]);
 
   useEffect(() => {
     if (autoScroll && scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
-  }, [filteredLogs, autoScroll]);
+  }, [parsedAndFiltered, autoScroll]);
 
   async function sendCommandText(cmdText: string) {
     const trimmed = cmdText.trim();
     if (!trimmed) return;
-    setActionMsg(null);
+    setCmdError(null);
     setCmdHistory((prev) => [trimmed, ...prev.filter((c) => c !== trimmed)].slice(0, 30));
     setHistoryIndex(-1);
     setCommand("");
@@ -200,33 +259,10 @@ export default function ConsoleTab({
       );
       if (!res.ok) {
         const data = (await res.json().catch(() => ({}))) as { error?: string };
-        setActionMsg(data.error || "Failed to send command");
+        setCmdError(data.error || "Failed to send command");
       }
     } catch {
-      setActionMsg("Network error sending command");
-    }
-  }
-
-  async function handlePlayerAction(player: string, action: "op" | "kick" | "ban") {
-    setActionBusy(`${player}:${action}`);
-    setActionMsg(null);
-    try {
-      const res = await fetch(
-        `/api/panel/servers/${encodeURIComponent(server.id)}/players`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ player, action }),
-        }
-      );
-      const data = (await res.json().catch(() => ({}))) as { error?: string };
-      if (!res.ok) {
-        setActionMsg(data.error || `Failed to ${action} ${player}`);
-      } else {
-        setActionMsg(`Executed /${action} ${player}`);
-      }
-    } finally {
-      setActionBusy(null);
+      setCmdError("Network error sending command");
     }
   }
 
@@ -253,58 +289,42 @@ export default function ConsoleTab({
   const canSendCommands = server.status === "running" || server.status === "starting";
 
   return (
-    <AnimatedContent
-      className={
-        expanded
-          ? "fixed inset-4 z-40 grid grid-cols-1 gap-4 lg:grid-cols-12"
-          : "grid grid-cols-1 gap-4 lg:grid-cols-12"
-      }
-    >
-      {/* Liquid Glass Terminal Window */}
-      <GlassSurface
-        interactive={false}
-        className={`flex flex-col ${expanded ? "lg:col-span-9" : "lg:col-span-9"}`}
-      >
-        {/* Top Search & Toolbar (Modrinth Hosting Style) */}
-        <div className="space-y-2.5 border-b border-white/[0.08] bg-black/25 px-4 py-3">
-          <div className="flex flex-wrap items-center justify-between gap-2.5">
+    <AnimatedContent className={expanded ? "fixed inset-4 z-40" : ""}>
+      <GlassSurface interactive={false} className="flex h-full flex-col">
+        {/* Clean Modrinth Console Header */}
+        <div className="space-y-3 border-b border-white/[0.06] px-5 py-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <Terminal className="h-4 w-4 text-[#1BD96A]" />
-              <span className="font-display text-sm font-bold text-white">
+              <h3 className="font-display text-lg font-bold text-white">
                 Console
-              </span>
-              {wsState === "connected" ? (
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#1BD96A]/30 bg-[#1BD96A]/15 px-2.5 py-0.5 font-mono text-[10px] font-medium text-[#6EE7A8]">
-                  <Wifi className="h-3 w-3" />
-                  Live WSS
-                </span>
-              ) : wsState === "connecting" ? (
-                <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2.5 py-0.5 font-mono text-[10px] text-amber-300">
-                  Connecting...
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1 rounded-full bg-red-500/15 px-2.5 py-0.5 font-mono text-[10px] text-red-400">
-                  <WifiOff className="h-3 w-3" />
-                  Reconnecting
-                </span>
-              )}
+              </h3>
+              <span
+                title={`WebSocket: ${wsState}`}
+                className={`h-2.5 w-2.5 rounded-full ${
+                  wsState === "connected"
+                    ? "bg-[#1BD96A] shadow-[0_0_8px_#1BD96A]"
+                    : wsState === "connecting"
+                      ? "bg-amber-400 animate-pulse"
+                      : "bg-red-400"
+                }`}
+              />
             </div>
 
-            <div className="relative min-w-[200px] flex-1 sm:max-w-xs">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-400" />
+            <div className="relative min-w-[220px] flex-1 sm:max-w-sm">
+              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-500" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search logs..."
-                className="w-full rounded-xl border border-white/[0.08] bg-black/40 py-1.5 pl-8 pr-3 font-mono text-xs text-zinc-100 placeholder:text-zinc-500 focus:border-[#1BD96A]/60 focus:outline-none"
+                className="w-full rounded-xl bg-black/35 py-2 pl-9 pr-3 font-mono text-xs text-zinc-100 placeholder:text-zinc-500 focus:bg-black/50 focus:outline-none focus:ring-1 focus:ring-[#1BD96A]/50"
               />
             </div>
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2">
-            {/* Log Level Filter Pills */}
-            <div className="flex items-center gap-1.5">
+            {/* Soft-filled Level Filter Tabs (Zero Outlines) */}
+            <div className="inline-flex items-center gap-1 rounded-xl bg-black/30 p-1">
               {(
                 [
                   { id: "all", label: "All" },
@@ -319,10 +339,10 @@ export default function ConsoleTab({
                     key={pill.id}
                     type="button"
                     onClick={() => setLevelFilter(pill.id)}
-                    className={`rounded-lg px-2.5 py-1 font-mono text-[11px] font-medium transition ${
+                    className={`rounded-lg px-3 py-1 font-display text-xs font-semibold transition ${
                       active
-                        ? "bg-[#1BD96A]/20 text-[#6EE7A8] ring-1 ring-[#1BD96A]/40"
-                        : "bg-white/[0.04] text-zinc-400 hover:bg-white/[0.08] hover:text-zinc-200"
+                        ? "bg-[#1BD96A]/20 text-[#6EE7A8]"
+                        : "text-zinc-400 hover:text-zinc-100"
                     }`}
                   >
                     {pill.label}
@@ -331,7 +351,6 @@ export default function ConsoleTab({
               })}
             </div>
 
-            {/* Quick Commands & Utilities */}
             <div className="flex flex-wrap items-center gap-1.5">
               {canSendCommands &&
                 QUICK_COMMANDS.map((chip) => (
@@ -339,88 +358,114 @@ export default function ConsoleTab({
                     key={chip.label}
                     type="button"
                     onClick={() => void sendCommandText(chip.cmd)}
-                    className="hidden rounded-lg border border-white/[0.08] bg-white/[0.04] px-2.5 py-1 font-mono text-[10px] text-zinc-300 transition hover:border-[#1BD96A]/40 hover:text-[#6EE7A8] sm:inline-flex"
+                    className="hidden rounded-lg bg-white/[0.05] px-2.5 py-1.5 font-mono text-[11px] text-zinc-300 transition hover:bg-[#1BD96A]/15 hover:text-[#6EE7A8] sm:inline-flex"
                   >
                     /{chip.label}
                   </button>
                 ))}
 
-              <label className="ml-1 flex cursor-pointer items-center gap-1.5 font-mono text-[11px] text-zinc-400">
+              <label className="ml-1 flex cursor-pointer items-center gap-1.5 rounded-lg bg-white/[0.04] px-2.5 py-1.5 font-mono text-[11px] text-zinc-400 hover:text-zinc-200">
                 <input
                   type="checkbox"
                   checked={autoScroll}
                   onChange={(e) => setAutoScroll(e.target.checked)}
-                  className="rounded border-white/10 bg-black/50 accent-[#1BD96A]"
+                  className="rounded bg-black/50 accent-[#1BD96A]"
                 />
-                Tail
+                Auto-scroll
               </label>
 
               <button
                 type="button"
                 onClick={() => setLogs([])}
-                className="inline-flex items-center gap-1 rounded-lg border border-white/[0.08] bg-white/[0.04] px-2.5 py-1 font-mono text-[11px] text-zinc-300 transition hover:border-white/20 hover:text-white"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-white/[0.05] px-2.5 py-1.5 font-mono text-[11px] text-zinc-300 transition hover:bg-white/[0.1] hover:text-white"
               >
-                <Eraser className="h-3 w-3" />
+                <Eraser className="h-3.5 w-3.5" />
                 Clear
               </button>
 
               <button
                 type="button"
                 onClick={() => setExpanded((v) => !v)}
-                className="inline-flex items-center gap-1 rounded-lg border border-white/[0.08] bg-white/[0.04] px-2.5 py-1 font-mono text-[11px] text-zinc-300 transition hover:border-white/20 hover:text-white"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-white/[0.05] px-2.5 py-1.5 font-mono text-[11px] text-zinc-300 transition hover:bg-white/[0.1] hover:text-white"
               >
                 {expanded ? (
-                  <Minimize2 className="h-3 w-3" />
+                  <Minimize2 className="h-3.5 w-3.5" />
                 ) : (
-                  <Maximize2 className="h-3 w-3" />
+                  <Maximize2 className="h-3.5 w-3.5" />
                 )}
-                {expanded ? "Restore" : "Expand"}
+                {expanded ? "Exit" : "Expand"}
               </button>
             </div>
           </div>
         </div>
 
-        {/* Log Output Stream */}
+        {/* Super Clean Formatted Monospace Stream */}
         <div
           ref={scrollRef}
-          className={`overflow-y-auto bg-[#0B0D12]/80 p-4 font-mono text-xs leading-relaxed ${
+          className={`overflow-y-auto bg-[#0A0C10]/75 px-5 py-3 font-mono text-[12.5px] leading-6 ${
             expanded
-              ? "h-[calc(100vh-200px)]"
-              : "h-[calc(100vh-420px)] min-h-[420px]"
+              ? "h-[calc(100vh-205px)]"
+              : "h-[calc(100vh-445px)] min-h-[430px]"
           }`}
         >
-          {filteredLogs.length === 0 ? (
-            <div className="flex h-full items-center justify-center text-zinc-500">
+          {parsedAndFiltered.length === 0 ? (
+            <div className="flex h-full items-center justify-center text-sm text-zinc-500">
               {server.status === "stopped"
-                ? "Server is offline. Start the server to stream console logs."
+                ? "Server is offline. Click Start to view live console output."
                 : searchQuery || levelFilter !== "all"
                   ? "No log lines match the current filter."
                   : "Waiting for console output..."}
             </div>
           ) : (
-            filteredLogs.map((entry, i) => (
-              <div
-                key={`${entry.timestamp}-${i}`}
-                className="whitespace-pre-wrap break-words py-0.5"
-              >
-                <span className="mr-2.5 select-none text-zinc-600">
-                  {entry.timestamp.slice(11, 19)}
-                </span>
-                <span className={getLogLineClass(entry.line)}>{entry.line}</span>
-              </div>
-            ))
+            <div className="space-y-0.5">
+              {parsedAndFiltered.map(({ parsed }, i) => (
+                <div
+                  key={`${parsed.time}-${i}`}
+                  className="group flex items-baseline gap-2.5 rounded px-1.5 py-0.5 hover:bg-white/[0.03]"
+                >
+                  <span className="shrink-0 select-none text-[11px] tabular-nums text-zinc-600">
+                    {parsed.time}
+                  </span>
+                  <span
+                    className={`w-12 shrink-0 rounded px-1.5 py-0.5 text-center text-[10px] font-semibold tracking-wide ${
+                      LEVEL_BADGE[parsed.level]
+                    }`}
+                  >
+                    {parsed.level}
+                  </span>
+                  {parsed.source && (
+                    <span className="hidden shrink-0 text-[11px] text-zinc-500 xl:inline">
+                      {parsed.source}
+                    </span>
+                  )}
+                  <span
+                    className={`min-w-0 flex-1 whitespace-pre-wrap break-words ${
+                      MESSAGE_COLOR[parsed.level]
+                    }`}
+                  >
+                    {parsed.message}
+                  </span>
+                </div>
+              ))}
+            </div>
           )}
         </div>
 
-        {/* Command Input Bar */}
+        {cmdError && (
+          <div className="bg-red-500/15 px-5 py-2 font-mono text-xs text-red-200">
+            {cmdError}
+          </div>
+        )}
+
+        {/* Command Input */}
         <form
           onSubmit={(e) => {
             e.preventDefault();
             void sendCommandText(command);
           }}
-          className="flex items-center gap-2 border-t border-white/[0.08] bg-black/35 p-3"
+          className="flex items-center gap-3 border-t border-white/[0.06] bg-black/35 px-4 py-3"
         >
-          <span className="pl-2 font-mono text-sm font-bold text-[#1BD96A]">
+          <span className="pl-1 font-mono text-sm font-bold text-[#1BD96A]">
             &gt;
           </span>
           <input
@@ -434,101 +479,17 @@ export default function ConsoleTab({
                 ? "Type a command (e.g. /op Steve, /whitelist add Alex, say Hello)..."
                 : "Start the server to send console commands"
             }
-            className="flex-1 bg-transparent px-1 py-1.5 font-mono text-xs text-white placeholder:text-zinc-500 focus:outline-none disabled:cursor-not-allowed"
+            className="flex-1 bg-transparent py-1 font-mono text-xs text-white placeholder:text-zinc-500 focus:outline-none disabled:cursor-not-allowed"
           />
           <button
             type="submit"
             disabled={!canSendCommands || !command.trim()}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#1BD96A] px-3.5 py-2 font-display text-xs font-bold text-[#09130D] transition hover:bg-[#2EE37A] disabled:cursor-not-allowed disabled:opacity-40"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#1BD96A] px-4 py-2 font-display text-xs font-bold text-[#09130D] transition hover:bg-[#2EE37A] disabled:cursor-not-allowed disabled:opacity-40"
           >
             <Send className="h-3.5 w-3.5" />
             Send
           </button>
         </form>
-      </GlassSurface>
-
-      {/* Online Players Liquid Glass Card */}
-      <GlassSurface className="flex flex-col lg:col-span-3">
-        <div className="flex items-center justify-between border-b border-white/[0.08] px-4 py-3.5">
-          <div className="flex items-center gap-2">
-            <Users className="h-4 w-4 text-[#1BD96A]" />
-            <h3 className="font-display text-sm font-bold text-white">
-              Online Players
-            </h3>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="rounded-full border border-white/[0.08] bg-black/40 px-2.5 py-0.5 font-mono text-xs tabular-nums text-zinc-200">
-              {server.players.length}
-            </span>
-            {canSendCommands && (
-              <button
-                type="button"
-                onClick={() => void sendCommandText("list")}
-                title="Sync via /list"
-                className="rounded-lg p-1 text-zinc-400 transition hover:bg-white/10 hover:text-white"
-              >
-                <RefreshCw className="h-3.5 w-3.5" />
-              </button>
-            )}
-          </div>
-        </div>
-
-        <div className="flex-1 space-y-2.5 overflow-y-auto p-3.5">
-          {server.players.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-white/[0.1] px-3 py-10 text-center text-xs text-zinc-500">
-              No players currently online.
-            </div>
-          ) : (
-            server.players.map((player) => (
-              <div
-                key={player}
-                className="rounded-xl border border-white/[0.08] bg-black/35 p-3"
-              >
-                <div className="mb-2.5 flex items-center justify-between">
-                  <span className="font-mono text-xs font-semibold text-white">
-                    {player}
-                  </span>
-                  <span className="h-2 w-2 rounded-full bg-[#1BD96A] shadow-[0_0_8px_#1BD96A]" />
-                </div>
-                <div className="grid grid-cols-3 gap-1.5">
-                  <button
-                    type="button"
-                    disabled={actionBusy !== null}
-                    onClick={() => void handlePlayerAction(player, "op")}
-                    className="inline-flex items-center justify-center gap-1 rounded-lg border border-[#1BD96A]/30 bg-[#1BD96A]/15 px-1.5 py-1 font-mono text-[10px] text-[#6EE7A8] transition hover:bg-[#1BD96A]/25 disabled:opacity-50"
-                  >
-                    <Crown className="h-3 w-3" />
-                    OP
-                  </button>
-                  <button
-                    type="button"
-                    disabled={actionBusy !== null}
-                    onClick={() => void handlePlayerAction(player, "kick")}
-                    className="inline-flex items-center justify-center gap-1 rounded-lg border border-white/[0.1] bg-white/[0.05] px-1.5 py-1 font-mono text-[10px] text-zinc-200 transition hover:bg-white/[0.1] disabled:opacity-50"
-                  >
-                    <UserMinus className="h-3 w-3" />
-                    Kick
-                  </button>
-                  <button
-                    type="button"
-                    disabled={actionBusy !== null}
-                    onClick={() => void handlePlayerAction(player, "ban")}
-                    className="inline-flex items-center justify-center gap-1 rounded-lg border border-red-500/30 bg-red-500/15 px-1.5 py-1 font-mono text-[10px] text-red-300 transition hover:bg-red-500/25 disabled:opacity-50"
-                  >
-                    <Ban className="h-3 w-3" />
-                    Ban
-                  </button>
-                </div>
-              </div>
-            ))
-          )}
-        </div>
-
-        {actionMsg && (
-          <div className="border-t border-white/[0.08] px-3.5 py-2.5 font-mono text-[11px] text-zinc-400">
-            {actionMsg}
-          </div>
-        )}
       </GlassSurface>
     </AnimatedContent>
   );

@@ -34,8 +34,10 @@ export default function CrashInspectorModal({
   const [applyingId, setApplyingId] = useState<string | null>(null);
   const [fixLogs, setFixLogs] = useState<string[]>([]);
 
+  const serverId = server?.id ?? null;
+
   useEffect(() => {
-    if (!open || !server) return;
+    if (!open || !serverId) return;
     let cancelled = false;
     setLoading(true);
     setError(null);
@@ -43,7 +45,7 @@ export default function CrashInspectorModal({
     setAppliedIds(new Set());
     setFixLogs([]);
 
-    fetch(`/api/panel/servers/${encodeURIComponent(server.id)}/inspect-crash`, {
+    fetch(`/api/panel/servers/${encodeURIComponent(serverId)}/inspect-crash`, {
       method: "POST",
     })
       .then(async (res) => {
@@ -71,7 +73,7 @@ export default function CrashInspectorModal({
     return () => {
       cancelled = true;
     };
-  }, [open, server]);
+  }, [open, serverId]);
 
   if (!open || !server) return null;
 

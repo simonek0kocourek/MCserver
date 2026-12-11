@@ -4,10 +4,16 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
+  Ban,
+  Box,
   Camera,
   Check,
   Clock,
   Copy,
+  Crown,
+  FolderOpen,
+  Gamepad2,
+  Link2,
   Loader2,
   LogOut,
   Menu,
@@ -23,6 +29,8 @@ import {
   Square,
   Terminal,
   Trash2,
+  UserMinus,
+  Users,
   X,
 } from "lucide-react";
 import BrandLogo from "@/components/BrandLogo";
@@ -39,7 +47,6 @@ import AuroraShaderBg from "@/components/reactbits/AuroraShaderBg";
 import BlurText from "@/components/reactbits/BlurText";
 import ClickSpark from "@/components/reactbits/ClickSpark";
 import GlassSurface from "@/components/reactbits/GlassSurface";
-import ShinyText from "@/components/reactbits/ShinyText";
 import type {
   McServer,
   OverviewResponse,
@@ -47,53 +54,23 @@ import type {
   SystemTelemetry,
 } from "@/lib/types";
 
-type ActiveTab = "console" | "mods" | "config" | "settings";
+type ActiveTab = "overview" | "content" | "config" | "options";
 
-const STATUS_STYLE: Record<
-  ServerStatus,
-  { dot: string; text: string; bg: string; label: string }
-> = {
-  running: {
-    dot: "bg-[#1BD96A] shadow-[0_0_8px_#1BD96A]",
-    text: "text-[#6EE7A8]",
-    bg: "bg-[#1BD96A]/15 border-[#1BD96A]/35",
-    label: "Online",
-  },
-  starting: {
-    dot: "bg-amber-400 animate-pulse",
-    text: "text-amber-300",
-    bg: "bg-amber-500/15 border-amber-500/35",
-    label: "Starting",
-  },
-  installing: {
-    dot: "bg-sky-400 animate-pulse",
-    text: "text-sky-300",
-    bg: "bg-sky-500/15 border-sky-500/35",
-    label: "Installing",
-  },
-  stopping: {
-    dot: "bg-amber-400 animate-pulse",
-    text: "text-amber-300",
-    bg: "bg-amber-500/15 border-amber-500/35",
-    label: "Stopping",
-  },
-  stopped: {
-    dot: "bg-zinc-500",
-    text: "text-zinc-400",
-    bg: "bg-white/[0.05] border-white/[0.1]",
-    label: "Offline",
-  },
-  crashed: {
-    dot: "bg-red-400 shadow-[0_0_8px_#F87171]",
-    text: "text-red-300",
-    bg: "bg-red-500/15 border-red-500/35",
-    label: "Crashed",
-  },
+const STATUS_DOT: Record<ServerStatus, string> = {
+  running: "bg-[#1BD96A] shadow-[0_0_8px_#1BD96A]",
+  starting: "bg-amber-400 animate-pulse",
+  installing: "bg-sky-400 animate-pulse",
+  stopping: "bg-amber-400 animate-pulse",
+  stopped: "bg-zinc-500",
+  crashed: "bg-red-400 shadow-[0_0_8px_#F87171]",
 };
 
 function formatUptime(startedAt: string | null, nowMs: number): string {
-  if (!startedAt) return "0m 00s";
-  const diffSec = Math.max(0, Math.floor((nowMs - new Date(startedAt).getTime()) / 1000));
+  if (!startedAt) return "Offline";
+  const diffSec = Math.max(
+    0,
+    Math.floor((nowMs - new Date(startedAt).getTime()) / 1000)
+  );
   const h = Math.floor(diffSec / 3600);
   const m = Math.floor((diffSec % 3600) / 60);
   const s = diffSec % 60;
@@ -106,7 +83,7 @@ export default function DashboardClient() {
   const [system, setSystem] = useState<SystemTelemetry | null>(null);
   const [servers, setServers] = useState<McServer[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<ActiveTab>("console");
+  const [activeTab, setActiveTab] = useState<ActiveTab>("overview");
   const [agentError, setAgentError] = useState<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [crashModalOpen, setCrashModalOpen] = useState(false);
@@ -117,6 +94,10 @@ export default function DashboardClient() {
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [powerBusy, setPowerBusy] = useState<string | null>(null);
   const [powerError, setPowerError] = useState<string | null>(null);
+
+  const [playerBusy, setPlayerBusy] = useState<string | null>(null);
+  const [playerMsg, setPlayerMsg] = useState<string | null>(null);
+  const [playerFilter, setPlayerFilter] = useState("");
 
   const [editRamMb, setEditRamMb] = useState<number>(4096);
   const [savingRam, setSavingRam] = useState(false);
@@ -169,6 +150,7 @@ export default function DashboardClient() {
       setEditRamMb(activeServer.ramMb);
       setConfirmDelete(false);
       setPowerError(null);
+      setPlayerMsg(null);
     }
   }, [activeServer?.id, activeServer?.ramMb]);
 
@@ -213,6 +195,30 @@ export default function DashboardClient() {
       setPowerError(err instanceof Error ? err.message : "Power action failed");
     } finally {
       setPowerBusy(null);
+    }
+  }
+
+  async function handlePlayerAction(player: string, action: "op" | "kick" | "ban") {
+    if (!activeServer) return;
+    setPlayerBusy(`${player}:${action}`);
+    setPlayerMsg(null);
+    try {
+      const res = await fetch(
+        `/api/panel/servers/${encodeURIComponent(activeServer.id)}/players`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ player, action }),
+        }
+      );
+      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) {
+        setPlayerMsg(data.error || `Failed to ${action} ${player}`);
+      } else {
+        setPlayerMsg(`/${action} ${player}`);
+      }
+    } finally {
+      setPlayerBusy(null);
     }
   }
 
@@ -293,93 +299,64 @@ export default function DashboardClient() {
     );
   }, [activeServer, system]);
 
-  const navItems = useMemo(
+  const filteredPlayers = useMemo(() => {
+    const list = activeServer?.players || [];
+    const q = playerFilter.trim().toLowerCase();
+    return q ? list.filter((p) => p.toLowerCase().includes(q)) : list;
+  }, [activeServer?.players, playerFilter]);
+
+  const navTabs = useMemo(
     () => [
-      { id: "console" as const, label: "Overview & Console", icon: Terminal },
+      { id: "overview" as const, label: "Overview", icon: Terminal },
       {
-        id: "mods" as const,
-        label:
-          activeServer?.software === "paper"
-            ? "Plugins & .mrpack"
-            : "Mods & .mrpack",
+        id: "content" as const,
+        label: activeServer?.software === "paper" ? "Plugins" : "Content",
         icon: Package,
       },
-      { id: "config" as const, label: "Config & Whitelist", icon: Sliders },
-      { id: "settings" as const, label: "Settings", icon: Settings },
+      { id: "config" as const, label: "Files & Config", icon: FolderOpen },
+      { id: "options" as const, label: "Options", icon: Sliders },
     ],
     [activeServer?.software]
   );
 
-  const sidebarContent = (
-    <div className="flex h-full flex-col justify-between bg-[#0E1117]/70 p-4 backdrop-blur-2xl">
-      <div className="space-y-5">
-        {/* Monochrome Brand Header */}
-        <div className="flex items-center justify-between px-1 pt-1">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/15 bg-white/[0.06] text-white">
+  const isRunningOrStarting =
+    activeServer?.status === "running" || activeServer?.status === "starting";
+
+  return (
+    <ClickSpark sparkColor="#1BD96A">
+      <div className="relative flex min-h-screen bg-[#080A0D] text-[#ECF0F5]">
+        <AuroraShaderBg />
+
+        {/* Left Slim Icon Rail (Modrinth App Style, 68px wide) */}
+        <aside className="sticky top-0 z-30 hidden h-screen w-[68px] shrink-0 flex-col items-center justify-between border-r border-white/[0.06] bg-[#0D1015]/70 py-4 backdrop-blur-2xl lg:flex">
+          <div className="flex flex-col items-center gap-3">
+            <div
+              title="play.sim0nek.com"
+              className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white/[0.07] text-white transition hover:bg-white/[0.12]"
+            >
               <BrandLogo className="h-6 w-6" />
             </div>
-            <div className="min-w-0">
-              <div className="truncate font-display text-sm font-bold tracking-tight text-white">
-                play.sim0nek.com
-              </div>
-              <div className="font-mono text-[10px] uppercase tracking-wider">
-                <ShinyText text="24 GB ARM64 HOST" />
-              </div>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => setMobileNavOpen(false)}
-            className="rounded-lg p-1 text-zinc-400 hover:bg-white/5 hover:text-white lg:hidden"
-          >
-            <X className="h-5 w-5" />
-          </button>
-        </div>
 
-        {/* Create Server Primary CTA */}
-        <button
-          type="button"
-          onClick={() => {
-            setCreateOpen(true);
-            setMobileNavOpen(false);
-          }}
-          className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#1BD96A] px-4 py-2.5 font-display text-xs font-bold text-[#09130D] shadow-lg shadow-[#1BD96A]/15 transition hover:bg-[#2EE37A] active:scale-[0.99]"
-        >
-          <Plus className="h-4 w-4 stroke-[2.5]" />
-          Create Server
-        </button>
+            <div className="my-1 h-px w-7 bg-white/[0.08]" />
 
-        {/* Server Instances Switcher */}
-        <div className="space-y-2">
-          <div className="px-2 font-mono text-[10px] uppercase tracking-[0.14em] text-zinc-400">
-            Servers ({servers.length})
-          </div>
-
-          {servers.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-white/[0.1] bg-black/25 px-3 py-4 text-center text-xs text-zinc-500">
-              No servers yet
-            </div>
-          ) : (
-            <div className="max-h-56 space-y-1.5 overflow-y-auto pr-0.5">
+            {/* Server Instances Icons */}
+            <div className="flex flex-col items-center gap-2.5">
               {servers.map((srv) => {
                 const selected = srv.id === activeServer?.id;
-                const st = STATUS_STYLE[srv.status] || STATUS_STYLE.stopped;
+                const dotClass = STATUS_DOT[srv.status] || STATUS_DOT.stopped;
                 return (
                   <button
                     key={srv.id}
                     type="button"
-                    onClick={() => {
-                      setSelectedId(srv.id);
-                      setMobileNavOpen(false);
-                    }}
-                    className={`flex w-full items-center gap-2.5 rounded-xl border p-2.5 text-left transition ${
+                    title={`${srv.name} (${srv.software} ${srv.mcVersion})`}
+                    onClick={() => setSelectedId(srv.id)}
+                    className={`group relative flex h-11 w-11 items-center justify-center rounded-2xl transition ${
                       selected
-                        ? "border-[#1BD96A]/50 bg-white/[0.08] shadow-sm"
-                        : "border-transparent bg-white/[0.02] hover:border-white/[0.08] hover:bg-white/[0.05]"
+                        ? "bg-[#1BD96A]/20 ring-2 ring-[#1BD96A]"
+                        : "bg-white/[0.05] hover:bg-white/[0.1]"
                     }`}
                   >
-                    <div className="h-8 w-8 shrink-0 overflow-hidden rounded-lg border border-white/10 bg-[#111317]">
+                    <div className="h-9 w-9 overflow-hidden rounded-xl">
                       {srv.hasIcon ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
@@ -389,102 +366,53 @@ export default function DashboardClient() {
                           style={{ imageRendering: "pixelated" }}
                         />
                       ) : (
-                        <div className="flex h-full w-full items-center justify-center text-zinc-400">
-                          <BrandLogo className="h-4 w-4" />
+                        <div className="flex h-full w-full items-center justify-center text-zinc-300">
+                          <BrandLogo className="h-5 w-5" />
                         </div>
                       )}
                     </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-1.5">
-                        <span className="truncate font-display text-xs font-bold text-white">
-                          {srv.name}
-                        </span>
-                        <span className={`h-2 w-2 shrink-0 rounded-full ${st.dot}`} />
-                      </div>
-                      <div className="mt-0.5 flex items-center justify-between font-mono text-[10px] text-zinc-400">
-                        <span className="uppercase">
-                          {srv.software} {srv.mcVersion}
-                        </span>
-                        <span>{(srv.ramMb / 1024).toFixed(1)}G</span>
-                      </div>
-                    </div>
+                    <span
+                      className={`absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-[#0D1015] ${dotClass}`}
+                    />
                   </button>
                 );
               })}
+
+              <button
+                type="button"
+                title="Create Server"
+                onClick={() => setCreateOpen(true)}
+                className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white/[0.05] text-zinc-300 transition hover:bg-[#1BD96A] hover:text-[#09130D]"
+              >
+                <Plus className="h-5 w-5" />
+              </button>
             </div>
-          )}
-        </div>
-
-        {/* Active Server Section Navigation */}
-        {activeServer && (
-          <div className="space-y-1.5 border-t border-white/[0.08] pt-4">
-            <div className="px-2 font-mono text-[10px] uppercase tracking-[0.14em] text-zinc-400">
-              Manage
-            </div>
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              const active = activeTab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => {
-                    setActiveTab(item.id);
-                    setMobileNavOpen(false);
-                  }}
-                  className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 font-display text-xs font-semibold transition ${
-                    active
-                      ? "border border-[#1BD96A]/30 bg-[#1BD96A]/15 text-[#6EE7A8]"
-                      : "text-zinc-300 hover:bg-white/[0.05] hover:text-white"
-                  }`}
-                >
-                  <Icon
-                    className={`h-4 w-4 ${
-                      active ? "text-[#1BD96A]" : "text-zinc-400"
-                    }`}
-                  />
-                  {item.label}
-                </button>
-              );
-            })}
           </div>
-        )}
-      </div>
 
-      {/* Sidebar Footer */}
-      <div className="space-y-3 border-t border-white/[0.08] pt-4">
-        <div className="rounded-xl border border-white/[0.06] bg-black/30 px-3 py-2.5 font-mono text-[10px] text-zinc-400">
-          <div className="flex items-center justify-between">
-            <span>Node</span>
-            <span className="text-zinc-200">{system?.hostname || "mc-host"}</span>
+          <div className="flex flex-col items-center gap-2">
+            {activeServer && (
+              <button
+                type="button"
+                title="Server Options"
+                onClick={() => setActiveTab("options")}
+                className={`flex h-10 w-10 items-center justify-center rounded-xl transition ${
+                  activeTab === "options"
+                    ? "bg-white/[0.12] text-white"
+                    : "text-zinc-400 hover:bg-white/[0.06] hover:text-white"
+                }`}
+              >
+                <Settings className="h-4.5 w-4.5" />
+              </button>
+            )}
+            <button
+              type="button"
+              title="Sign out"
+              onClick={handleLogout}
+              className="flex h-10 w-10 items-center justify-center rounded-xl text-zinc-400 transition hover:bg-red-500/15 hover:text-red-300"
+            >
+              <LogOut className="h-4 w-4" />
+            </button>
           </div>
-          <div className="mt-1 flex items-center justify-between">
-            <span>API</span>
-            <span className="text-[#6EE7A8]">api.sim0nek.com</span>
-          </div>
-        </div>
-
-        <button
-          type="button"
-          onClick={handleLogout}
-          className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-white/[0.1] bg-white/[0.04] px-3 py-2 font-mono text-xs text-zinc-200 transition hover:border-white/20 hover:bg-white/[0.08]"
-        >
-          <LogOut className="h-3.5 w-3.5" />
-          Sign out
-        </button>
-      </div>
-    </div>
-  );
-
-  return (
-    <ClickSpark sparkColor="#1BD96A">
-      <div className="relative flex min-h-screen bg-[#080A0D] text-[#ECF0F5]">
-        {/* React Bits Animated WebGL2 Aurora Background */}
-        <AuroraShaderBg />
-
-        {/* Desktop Fixed Liquid Glass Sidebar */}
-        <aside className="sticky top-0 z-20 hidden h-screen w-64 shrink-0 border-r border-white/[0.08] lg:block">
-          {sidebarContent}
         </aside>
 
         {/* Mobile Drawer */}
@@ -494,21 +422,79 @@ export default function DashboardClient() {
               className="fixed inset-0 bg-black/75 backdrop-blur-sm"
               onClick={() => setMobileNavOpen(false)}
             />
-            <aside className="relative z-10 h-full w-72 border-r border-white/[0.08]">
-              {sidebarContent}
+            <aside className="relative z-10 flex h-full w-72 flex-col justify-between bg-[#0E1117]/95 p-4 backdrop-blur-2xl">
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2.5">
+                    <BrandLogo className="h-6 w-6 text-white" />
+                    <span className="font-display text-sm font-bold text-white">
+                      play.sim0nek.com
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setMobileNavOpen(false)}
+                    className="rounded-lg p-1 text-zinc-400"
+                  >
+                    <X className="h-5 w-5" />
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCreateOpen(true);
+                    setMobileNavOpen(false);
+                  }}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#1BD96A] py-2.5 font-display text-xs font-bold text-[#09130D]"
+                >
+                  <Plus className="h-4 w-4" />
+                  Create Server
+                </button>
+
+                <div className="space-y-1.5">
+                  {servers.map((srv) => (
+                    <button
+                      key={srv.id}
+                      type="button"
+                      onClick={() => {
+                        setSelectedId(srv.id);
+                        setMobileNavOpen(false);
+                      }}
+                      className={`flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-xs ${
+                        srv.id === activeServer?.id
+                          ? "bg-[#1BD96A]/15 text-[#6EE7A8]"
+                          : "bg-white/[0.04] text-zinc-300"
+                      }`}
+                    >
+                      <span className="truncate font-semibold">{srv.name}</span>
+                      <span className={`h-2 w-2 rounded-full ${STATUS_DOT[srv.status]}`} />
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-white/[0.06] py-2 font-mono text-xs text-zinc-300"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                Sign out
+              </button>
             </aside>
           </div>
         )}
 
-        {/* Full-Viewport Command Workspace */}
+        {/* Center Main Workspace */}
         <div className="relative z-10 flex min-w-0 flex-1 flex-col">
-          {/* Mobile Header */}
-          <header className="flex items-center justify-between border-b border-white/[0.08] bg-[#0E1117]/80 px-4 py-3 backdrop-blur-xl lg:hidden">
+          {/* Mobile Bar */}
+          <header className="flex items-center justify-between border-b border-white/[0.06] bg-[#0D1015]/80 px-4 py-3 backdrop-blur-xl lg:hidden">
             <div className="flex items-center gap-2.5">
               <button
                 type="button"
                 onClick={() => setMobileNavOpen(true)}
-                className="rounded-lg p-1.5 text-zinc-300 hover:bg-white/5"
+                className="rounded-lg p-1.5 text-zinc-300"
               >
                 <Menu className="h-5 w-5" />
               </button>
@@ -527,298 +513,316 @@ export default function DashboardClient() {
             </button>
           </header>
 
-          <main className="mx-auto w-full max-w-[1840px] space-y-5 p-4 sm:p-6 lg:px-8 lg:py-6">
-            <TelemetryStrip system={system} agentError={agentError} />
-
+          <main className="mx-auto w-full max-w-[1620px] flex-1 space-y-5 px-5 py-6 lg:px-10 lg:py-7">
             {!activeServer ? (
-              <GlassSurface className="flex min-h-[420px] flex-col items-center justify-center p-10 text-center">
-                <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl border border-white/15 bg-white/[0.06] text-white">
-                  <BrandLogo className="h-9 w-9" />
-                </div>
-                <h2 className="font-display text-2xl font-bold text-white">
-                  <BlurText text="Ready to launch on play.sim0nek.com" />
-                </h2>
-                <p className="mt-2 max-w-lg text-sm text-zinc-300">
-                  Create a custom Paper, Fabric, NeoForge, or Vanilla server with exact
-                  loader version control — or import a Modrinth{" "}
-                  <code className="text-[#6EE7A8]">.mrpack</code> modpack with
-                  automatic server-side filtering.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setCreateOpen(true)}
-                  className="mt-6 inline-flex items-center gap-2 rounded-xl bg-[#1BD96A] px-5 py-2.5 font-display text-sm font-bold text-[#09130D] transition hover:bg-[#2EE37A]"
-                >
-                  <Plus className="h-4 w-4 stroke-[2.5]" />
-                  Create First Server
-                </button>
-              </GlassSurface>
+              <div className="space-y-5">
+                <TelemetryStrip
+                  system={system}
+                  activeServer={null}
+                  agentError={agentError}
+                />
+                <GlassSurface className="flex min-h-[420px] flex-col items-center justify-center p-10 text-center">
+                  <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-white/[0.06] text-white">
+                    <BrandLogo className="h-9 w-9" />
+                  </div>
+                  <h2 className="font-display text-2xl font-bold text-white">
+                    <BlurText text="Ready to launch on play.sim0nek.com" />
+                  </h2>
+                  <p className="mt-2 max-w-lg text-sm text-zinc-300">
+                    Create a custom Paper, Fabric, NeoForge, or Vanilla server with
+                    exact loader version control — or import a Modrinth{" "}
+                    <code className="text-[#6EE7A8]">.mrpack</code> modpack.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setCreateOpen(true)}
+                    className="mt-6 inline-flex items-center gap-2 rounded-xl bg-[#1BD96A] px-5 py-2.5 font-display text-sm font-bold text-[#09130D] transition hover:bg-[#2EE37A]"
+                  >
+                    <Plus className="h-4 w-4 stroke-[2.5]" />
+                    Create First Server
+                  </button>
+                </GlassSurface>
+              </div>
             ) : (
               <>
-                {/* Modrinth-Style Liquid Glass Server Header */}
-                <GlassSurface className="p-5 sm:p-6">
-                  <div className="flex flex-wrap items-start justify-between gap-4">
-                    <div className="flex min-w-0 items-start gap-4">
-                      {/* Clickable 56x56 Server Logo */}
-                      <button
-                        type="button"
-                        onClick={() => setIdentityModalOpen(true)}
-                        title="Change server logo, title & MOTD"
-                        className="group relative h-14 w-14 shrink-0 overflow-hidden rounded-2xl border border-white/15 bg-[#101318] transition hover:border-[#1BD96A]/60"
-                      >
-                        {activeServer.hasIcon ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
-                            src={`/api/panel/servers/${encodeURIComponent(activeServer.id)}/icon?v=${activeServer.iconUpdatedAt || 1}`}
-                            alt={activeServer.name}
-                            className="h-full w-full object-cover"
-                            style={{ imageRendering: "pixelated" }}
-                          />
-                        ) : (
-                          <div className="flex h-full w-full items-center justify-center text-zinc-300">
-                            <BrandLogo className="h-7 w-7" />
-                          </div>
-                        )}
-                        <div className="absolute inset-0 flex items-center justify-center bg-black/65 opacity-0 transition group-hover:opacity-100">
-                          <Camera className="h-4 w-4 text-[#1BD96A]" />
+                {/* Unboxed Clean Modrinth Server Header (Matches Reference Images) */}
+                <div className="flex flex-wrap items-center justify-between gap-5">
+                  <div className="flex min-w-0 items-center gap-4">
+                    {/* Clickable 64x64 Rounded Server Logo */}
+                    <button
+                      type="button"
+                      onClick={() => setIdentityModalOpen(true)}
+                      title="Click to customize server logo & MOTD"
+                      className="group relative h-16 w-16 shrink-0 overflow-hidden rounded-2xl bg-white/[0.07] shadow-lg transition hover:ring-2 hover:ring-[#1BD96A]/70"
+                    >
+                      {activeServer.hasIcon ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={`/api/panel/servers/${encodeURIComponent(activeServer.id)}/icon?v=${activeServer.iconUpdatedAt || 1}`}
+                          alt={activeServer.name}
+                          className="h-full w-full object-cover"
+                          style={{ imageRendering: "pixelated" }}
+                        />
+                      ) : (
+                        <div className="flex h-full w-full items-center justify-center text-zinc-200">
+                          <BrandLogo className="h-8 w-8" />
                         </div>
-                      </button>
-
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2.5">
-                          <h2 className="font-display text-2xl font-bold tracking-tight text-white">
-                            <BlurText text={activeServer.name} />
-                          </h2>
-                          <span
-                            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-0.5 font-mono text-xs ${
-                              STATUS_STYLE[activeServer.status].bg
-                            } ${STATUS_STYLE[activeServer.status].text}`}
-                          >
-                            <span
-                              className={`h-2 w-2 rounded-full ${
-                                STATUS_STYLE[activeServer.status].dot
-                              }`}
-                            />
-                            {STATUS_STYLE[activeServer.status].label}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => setIdentityModalOpen(true)}
-                            title="Edit logo, title & MOTD"
-                            className="inline-flex items-center gap-1 rounded-lg border border-white/[0.08] bg-white/[0.05] px-2 py-1 font-mono text-[10px] text-zinc-300 transition hover:border-[#1BD96A]/50 hover:text-white"
-                          >
-                            <Pencil className="h-3 w-3" />
-                            Edit Look
-                          </button>
-                        </div>
-
-                        {/* MOTD / Text Under Title */}
-                        <div
-                          onClick={() => setIdentityModalOpen(true)}
-                          title="Click to edit MOTD text"
-                          className="mt-1 cursor-pointer truncate font-mono text-xs text-zinc-300 hover:text-white"
-                        >
-                          {renderMcMotdPreview(
-                            activeServer.motd || activeServer.name
-                          )}
-                        </div>
-
-                        {/* Compact Metadata Row */}
-                        <div className="mt-2.5 flex flex-wrap items-center gap-2.5 font-mono text-xs text-zinc-300">
-                          <span className="rounded-lg border border-white/[0.08] bg-black/35 px-2.5 py-1 text-[11px] uppercase">
-                            {activeServer.software} {activeServer.mcVersion}
-                            {activeServer.loaderVersion &&
-                            activeServer.software !== "vanilla"
-                              ? ` · ${activeServer.loaderVersion}`
-                              : ""}
-                          </span>
-
-                          <button
-                            type="button"
-                            onClick={() => void handleCopyAddress(activeServer)}
-                            className="inline-flex items-center gap-2 rounded-lg border border-white/[0.08] bg-black/35 px-3 py-1 text-[11px] text-zinc-200 transition hover:border-[#1BD96A]/60 hover:text-white"
-                          >
-                            <span>{activeServer.address}</span>
-                            {copiedId === activeServer.id ? (
-                              <Check className="h-3.5 w-3.5 text-[#1BD96A]" />
-                            ) : (
-                              <Copy className="h-3.5 w-3.5 text-zinc-400" />
-                            )}
-                          </button>
-
-                          <span className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.06] bg-black/25 px-2.5 py-1 text-[11px] text-zinc-400">
-                            <Clock className="h-3 w-3 text-[#1BD96A]" />
-                            {activeServer.status === "running" ||
-                            activeServer.status === "starting"
-                              ? formatUptime(activeServer.startedAt, nowMs)
-                              : "Offline"}
-                          </span>
-
-                          <span className="text-[11px] text-zinc-400">
-                            Heap {(activeServer.ramMb / 1024).toFixed(1)} GB
-                          </span>
-                        </div>
+                      )}
+                      <div className="absolute inset-0 flex items-center justify-center bg-black/60 opacity-0 transition group-hover:opacity-100">
+                        <Camera className="h-5 w-5 text-[#1BD96A]" />
                       </div>
-                    </div>
+                    </button>
 
-                    {/* Power Controls */}
-                    <div className="flex flex-wrap items-center gap-2">
-                      {(activeServer.status === "crashed" ||
-                        Boolean(activeServer.installError)) && (
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2.5">
+                        <h1 className="font-display text-3xl font-bold tracking-tight text-white">
+                          <BlurText text={activeServer.name} />
+                        </h1>
                         <button
                           type="button"
-                          onClick={() => setCrashModalOpen(true)}
-                          className="inline-flex items-center gap-1.5 rounded-xl border border-[#1BD96A]/45 bg-[#1BD96A]/20 px-3.5 py-2 font-display text-xs font-bold text-[#6EE7A8] shadow-lg shadow-[#1BD96A]/15 transition hover:bg-[#1BD96A]/30"
+                          onClick={() => setIdentityModalOpen(true)}
+                          title="Edit logo, title & MOTD"
+                          className="rounded-lg p-1.5 text-zinc-400 transition hover:bg-white/[0.08] hover:text-white"
                         >
-                          <Sparkles className="h-3.5 w-3.5" />
-                          Inspect Crash
+                          <Pencil className="h-4 w-4" />
                         </button>
-                      )}
+                      </div>
 
+                      {/* MOTD text directly under the Server Name */}
+                      <div
+                        onClick={() => setIdentityModalOpen(true)}
+                        title="Click to edit MOTD subtitle"
+                        className="mt-0.5 cursor-pointer truncate font-mono text-xs text-zinc-300 hover:text-white"
+                      >
+                        {renderMcMotdPreview(activeServer.motd || activeServer.name)}
+                      </div>
+
+                      {/* Clean Borderless Metadata Strip (Zero Outlined Pills) */}
+                      <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-medium text-zinc-400">
+                        <span className="inline-flex items-center gap-1.5">
+                          <Gamepad2 className="h-3.5 w-3.5 text-zinc-400" />
+                          Minecraft {activeServer.mcVersion}
+                        </span>
+                        <span className="inline-flex items-center gap-1.5 capitalize">
+                          <Box className="h-3.5 w-3.5 text-zinc-400" />
+                          {activeServer.software}
+                          {activeServer.loaderVersion &&
+                          activeServer.software !== "vanilla"
+                            ? ` ${activeServer.loaderVersion}`
+                            : ""}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => void handleCopyAddress(activeServer)}
+                          className="inline-flex items-center gap-1.5 transition hover:text-[#6EE7A8]"
+                          title="Click to copy server address"
+                        >
+                          <Link2 className="h-3.5 w-3.5 text-zinc-400" />
+                          <span>{activeServer.address}</span>
+                          {copiedId === activeServer.id ? (
+                            <Check className="h-3.5 w-3.5 text-[#1BD96A]" />
+                          ) : (
+                            <Copy className="h-3 w-3 opacity-60" />
+                          )}
+                        </button>
+                        <span className="inline-flex items-center gap-1.5">
+                          <Clock className="h-3.5 w-3.5 text-zinc-400" />
+                          {isRunningOrStarting
+                            ? formatUptime(activeServer.startedAt, nowMs)
+                            : activeServer.status === "crashed"
+                              ? "Crashed"
+                              : "Offline"}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Clean Modrinth Action Controls (No Harsh Outlines) */}
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    {(activeServer.status === "crashed" ||
+                      Boolean(activeServer.installError)) && (
+                      <button
+                        type="button"
+                        onClick={() => setCrashModalOpen(true)}
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-amber-500/20 px-4 py-2.5 font-display text-xs font-bold text-amber-300 transition hover:bg-amber-500/30"
+                      >
+                        <Sparkles className="h-4 w-4" />
+                        Inspect Crash
+                      </button>
+                    )}
+
+                    {isRunningOrStarting ? (
+                      <>
+                        <button
+                          type="button"
+                          disabled={powerBusy !== null}
+                          onClick={() => void handlePower("stop")}
+                          className="inline-flex items-center gap-2 rounded-xl bg-white/[0.07] px-4 py-2.5 font-display text-xs font-semibold text-zinc-100 transition hover:bg-white/[0.13] disabled:opacity-40"
+                        >
+                          {powerBusy === "stop" ? (
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                          ) : (
+                            <Square className="h-3.5 w-3.5 fill-current" />
+                          )}
+                          Stop
+                        </button>
+
+                        <button
+                          type="button"
+                          disabled={powerBusy !== null}
+                          onClick={() => void handlePower("restart")}
+                          className="inline-flex items-center gap-2 rounded-xl bg-[#1BD96A] px-5 py-2.5 font-display text-xs font-bold text-[#09130D] transition hover:bg-[#2EE37A] disabled:opacity-40"
+                        >
+                          <RotateCw
+                            className={`h-4 w-4 ${
+                              powerBusy === "restart" ? "animate-spin" : ""
+                            }`}
+                          />
+                          Restart
+                        </button>
+
+                        <button
+                          type="button"
+                          title="Force Kill (SIGKILL)"
+                          disabled={powerBusy !== null}
+                          onClick={() => void handlePower("kill")}
+                          className="flex h-9 w-9 items-center justify-center rounded-xl bg-red-500/15 text-red-300 transition hover:bg-red-500/25 disabled:opacity-40"
+                        >
+                          <Skull className="h-4 w-4" />
+                        </button>
+                      </>
+                    ) : (
                       <button
                         type="button"
                         disabled={
                           powerBusy !== null ||
                           startGuardrailBlocked ||
-                          activeServer.status === "running" ||
-                          activeServer.status === "starting" ||
                           activeServer.status === "installing" ||
                           activeServer.status === "stopping"
                         }
                         onClick={() => void handlePower("start")}
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-[#1BD96A] px-4 py-2 font-display text-xs font-bold text-[#09130D] transition hover:bg-[#2EE37A] disabled:cursor-not-allowed disabled:opacity-40"
+                        className="inline-flex items-center gap-2 rounded-xl bg-[#1BD96A] px-5 py-2.5 font-display text-xs font-bold text-[#09130D] transition hover:bg-[#2EE37A] disabled:cursor-not-allowed disabled:opacity-40"
                       >
                         {powerBusy === "start" ? (
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          <Loader2 className="h-4 w-4 animate-spin" />
                         ) : (
-                          <Play className="h-3.5 w-3.5 fill-current" />
+                          <Play className="h-4 w-4 fill-current" />
                         )}
                         Start
                       </button>
+                    )}
 
-                      <button
-                        type="button"
-                        disabled={
-                          powerBusy !== null ||
-                          (activeServer.status !== "running" &&
-                            activeServer.status !== "starting")
-                        }
-                        onClick={() => void handlePower("stop")}
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-white/[0.1] bg-white/[0.05] px-3.5 py-2 font-display text-xs font-semibold text-zinc-100 transition hover:bg-white/[0.1] disabled:cursor-not-allowed disabled:opacity-40"
-                      >
-                        {powerBusy === "stop" ? (
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                        ) : (
-                          <Square className="h-3.5 w-3.5 fill-current" />
-                        )}
-                        Stop
-                      </button>
-
-                      <button
-                        type="button"
-                        disabled={
-                          powerBusy !== null ||
-                          activeServer.status === "installing" ||
-                          activeServer.status === "stopping"
-                        }
-                        onClick={() => void handlePower("restart")}
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-amber-500/35 bg-amber-500/15 px-3.5 py-2 font-display text-xs font-semibold text-amber-200 transition hover:bg-amber-500/25 disabled:cursor-not-allowed disabled:opacity-40"
-                      >
-                        <RotateCw
-                          className={`h-3.5 w-3.5 ${
-                            powerBusy === "restart" ? "animate-spin" : ""
-                          }`}
-                        />
-                        Restart
-                      </button>
-
-                      <button
-                        type="button"
-                        disabled={
-                          powerBusy !== null ||
-                          activeServer.status === "stopped" ||
-                          activeServer.status === "crashed"
-                        }
-                        onClick={() => void handlePower("kill")}
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-red-500/35 bg-red-500/15 px-3.5 py-2 font-display text-xs font-semibold text-red-200 transition hover:bg-red-500/25 disabled:cursor-not-allowed disabled:opacity-40"
-                      >
-                        <Skull className="h-3.5 w-3.5" />
-                        Kill
-                      </button>
-                    </div>
+                    <button
+                      type="button"
+                      title="Server Options"
+                      onClick={() => setActiveTab("options")}
+                      className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/[0.06] text-zinc-300 transition hover:bg-white/[0.12] hover:text-white"
+                    >
+                      <Settings className="h-4 w-4" />
+                    </button>
                   </div>
+                </div>
 
-                  {/* Crash Alert Banner */}
-                  {(activeServer.status === "crashed" ||
-                    Boolean(activeServer.installError)) && (
-                    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-500/35 bg-red-500/15 px-4 py-3 text-xs text-red-100">
-                      <div className="flex items-center gap-2.5">
-                        <AlertTriangle className="h-4 w-4 shrink-0 text-red-400" />
-                        <span>
-                          <strong>Server Crashed:</strong>{" "}
-                          {activeServer.installError ||
-                            "Process terminated unexpectedly. Run Gemini Crash Inspector to diagnose and auto-fix."}
-                        </span>
-                      </div>
+                {/* Horizontal Soft-Filled Modrinth Navigation Bar */}
+                <div className="inline-flex flex-wrap items-center gap-1 rounded-full bg-white/[0.04] p-1 backdrop-blur-md">
+                  {navTabs.map((tab) => {
+                    const Icon = tab.icon;
+                    const active = activeTab === tab.id;
+                    return (
                       <button
+                        key={tab.id}
                         type="button"
-                        onClick={() => setCrashModalOpen(true)}
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-[#1BD96A] px-3.5 py-1.5 font-display text-xs font-bold text-[#09130D] transition hover:bg-[#2EE37A]"
+                        onClick={() => setActiveTab(tab.id)}
+                        className={`inline-flex items-center gap-2 rounded-full px-4 py-2 font-display text-xs font-semibold transition ${
+                          active
+                            ? "bg-[#1BD96A]/20 text-[#6EE7A8]"
+                            : "text-zinc-400 hover:text-zinc-100"
+                        }`}
                       >
-                        <Sparkles className="h-3.5 w-3.5" />
-                        Inspect Crash
+                        <Icon className="h-3.5 w-3.5" />
+                        {tab.label}
                       </button>
-                    </div>
-                  )}
+                    );
+                  })}
+                </div>
 
-                  {startGuardrailBlocked && system && (
-                    <div className="mt-4 flex items-start gap-2 rounded-xl border border-amber-500/35 bg-amber-500/15 px-3.5 py-2.5 text-xs text-amber-100">
-                      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
+                {/* Alert Banners */}
+                {(activeServer.status === "crashed" ||
+                  Boolean(activeServer.installError)) && (
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-red-500/15 px-5 py-3.5 text-xs text-red-100 backdrop-blur-md">
+                    <div className="flex items-center gap-2.5">
+                      <AlertTriangle className="h-4 w-4 shrink-0 text-red-400" />
                       <span>
-                        <strong>RAM Guardrail Active:</strong> Starting this instance (
-                        {(activeServer.ramMb / 1024).toFixed(1)} GiB) would push active
-                        heap to{" "}
-                        {(
-                          (system.memory.activeAllocatedRamMb + activeServer.ramMb) /
-                          1024
-                        ).toFixed(1)}{" "}
-                        GiB, exceeding the safe{" "}
-                        {(system.memory.maxAllocatableRamMb / 1024).toFixed(1)} GiB cap.
+                        <strong>Server Crashed:</strong>{" "}
+                        {activeServer.installError ||
+                          "Process terminated unexpectedly. Run Gemini Crash Inspector to diagnose and auto-fix."}
                       </span>
                     </div>
-                  )}
-
-                  {powerError && (
-                    <div className="mt-4 rounded-xl border border-red-500/35 bg-red-500/15 px-3.5 py-2.5 text-xs text-red-200">
-                      {powerError}
-                    </div>
-                  )}
-                </GlassSurface>
-
-                {/* Tab Content */}
-                {activeTab === "console" && (
-                  <ConsoleTab
-                    server={activeServer}
-                    onStatusSync={handleStatusSync}
-                    onPlayersSync={handlePlayersSync}
-                  />
+                    <button
+                      type="button"
+                      onClick={() => setCrashModalOpen(true)}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-[#1BD96A] px-3.5 py-1.5 font-display text-xs font-bold text-[#09130D] transition hover:bg-[#2EE37A]"
+                    >
+                      <Sparkles className="h-3.5 w-3.5" />
+                      Inspect Crash
+                    </button>
+                  </div>
                 )}
 
-                {activeTab === "mods" && <ModsTab server={activeServer} />}
+                {startGuardrailBlocked && system && (
+                  <div className="flex items-start gap-2.5 rounded-2xl bg-amber-500/15 px-5 py-3 text-xs text-amber-100 backdrop-blur-md">
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
+                    <span>
+                      <strong>RAM Guardrail Active:</strong> Starting this server (
+                      {(activeServer.ramMb / 1024).toFixed(1)} GiB) would push active
+                      heap to{" "}
+                      {(
+                        (system.memory.activeAllocatedRamMb + activeServer.ramMb) /
+                        1024
+                      ).toFixed(1)}{" "}
+                      GiB, exceeding the safe{" "}
+                      {(system.memory.maxAllocatableRamMb / 1024).toFixed(1)} GiB cap.
+                    </span>
+                  </div>
+                )}
+
+                {powerError && (
+                  <div className="rounded-2xl bg-red-500/15 px-5 py-3 text-xs text-red-200">
+                    {powerError}
+                  </div>
+                )}
+
+                {/* Active Tab Content */}
+                {activeTab === "overview" && (
+                  <div className="space-y-5">
+                    <TelemetryStrip
+                      system={system}
+                      activeServer={activeServer}
+                      agentError={agentError}
+                    />
+                    <ConsoleTab
+                      server={activeServer}
+                      onStatusSync={handleStatusSync}
+                      onPlayersSync={handlePlayersSync}
+                    />
+                  </div>
+                )}
+
+                {activeTab === "content" && <ModsTab server={activeServer} />}
 
                 {activeTab === "config" && <ConfigTab server={activeServer} />}
 
-                {activeTab === "settings" && (
-                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                    <GlassSurface className="p-5">
-                      <h3 className="font-display text-sm font-bold text-white">
+                {activeTab === "options" && (
+                  <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+                    <GlassSurface className="p-6">
+                      <h3 className="font-display text-base font-bold text-white">
                         Memory Allocation (ARM64 Aikar G1GC)
                       </h3>
                       <p className="mt-1 text-xs text-zinc-400">
                         Adjust JVM heap size when the server is offline.
                       </p>
 
-                      <div className="mt-4">
+                      <div className="mt-5">
                         <div className="mb-2 flex items-center justify-between font-mono text-xs">
                           <span className="text-zinc-400">Allocated Heap</span>
                           <span className="font-bold text-[#1BD96A]">
@@ -838,12 +842,12 @@ export default function DashboardClient() {
                           onChange={(e) => setEditRamMb(Number(e.target.value))}
                           className="modrinth-slider w-full disabled:opacity-40"
                         />
-                        <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+                        <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
                           <div className="flex flex-wrap gap-2">
                             <button
                               type="button"
                               onClick={() => setIdentityModalOpen(true)}
-                              className="inline-flex items-center gap-1.5 rounded-xl border border-white/[0.1] bg-white/[0.05] px-3 py-2 font-display text-xs font-semibold text-zinc-200 transition hover:border-[#1BD96A]/40 hover:text-white"
+                              className="inline-flex items-center gap-1.5 rounded-xl bg-white/[0.06] px-3.5 py-2 font-display text-xs font-semibold text-zinc-200 transition hover:bg-white/[0.12] hover:text-white"
                             >
                               <Camera className="h-3.5 w-3.5 text-[#1BD96A]" />
                               Logo &amp; MOTD
@@ -851,7 +855,7 @@ export default function DashboardClient() {
                             <button
                               type="button"
                               onClick={() => setCrashModalOpen(true)}
-                              className="inline-flex items-center gap-1.5 rounded-xl border border-white/[0.1] bg-white/[0.05] px-3 py-2 font-display text-xs font-semibold text-zinc-200 transition hover:border-[#1BD96A]/40 hover:text-[#6EE7A8]"
+                              className="inline-flex items-center gap-1.5 rounded-xl bg-white/[0.06] px-3.5 py-2 font-display text-xs font-semibold text-zinc-200 transition hover:bg-white/[0.12] hover:text-[#6EE7A8]"
                             >
                               <Sparkles className="h-3.5 w-3.5 text-[#1BD96A]" />
                               Inspect Logs
@@ -876,10 +880,10 @@ export default function DashboardClient() {
                     </GlassSurface>
 
                     <GlassSurface
-                      className="border-red-500/25 p-5"
+                      className="p-6"
                       spotlightColor="rgba(239, 68, 68, 0.16)"
                     >
-                      <h3 className="font-display text-sm font-bold text-red-300">
+                      <h3 className="font-display text-base font-bold text-red-300">
                         Danger Zone
                       </h3>
                       <p className="mt-1 text-xs text-zinc-400">
@@ -894,16 +898,17 @@ export default function DashboardClient() {
                         <button
                           type="button"
                           onClick={() => setConfirmDelete(true)}
-                          className="mt-5 inline-flex items-center gap-2 rounded-xl border border-red-500/40 bg-red-500/15 px-4 py-2 font-display text-xs font-semibold text-red-200 transition hover:bg-red-500/25"
+                          className="mt-5 inline-flex items-center gap-2 rounded-xl bg-red-500/15 px-4 py-2 font-display text-xs font-semibold text-red-200 transition hover:bg-red-500/25"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                           Delete Server
                         </button>
                       ) : (
-                        <div className="mt-4 space-y-3 rounded-xl border border-red-500/35 bg-red-950/30 p-3.5">
+                        <div className="mt-4 space-y-3 rounded-xl bg-red-950/40 p-4">
                           <p className="text-xs text-red-200">
                             Confirm permanent deletion of{" "}
-                            <strong>{activeServer.name}</strong>? This cannot be undone.
+                            <strong>{activeServer.name}</strong>? This cannot be
+                            undone.
                           </p>
                           <div className="flex gap-2">
                             <button
@@ -917,7 +922,7 @@ export default function DashboardClient() {
                             <button
                               type="button"
                               onClick={() => setConfirmDelete(false)}
-                              className="rounded-xl border border-white/10 px-3 py-1.5 text-xs text-zinc-300 hover:bg-white/5"
+                              className="rounded-xl bg-white/[0.08] px-3 py-1.5 text-xs text-zinc-300 hover:bg-white/[0.15]"
                             >
                               Cancel
                             </button>
@@ -931,6 +936,119 @@ export default function DashboardClient() {
             )}
           </main>
         </div>
+
+        {/* Right Online Players Rail (Modrinth App Style, visible on xl+) */}
+        {activeServer && (
+          <aside className="sticky top-0 z-20 hidden h-screen w-64 shrink-0 flex-col justify-between border-l border-white/[0.06] bg-[#0D1015]/60 p-4 backdrop-blur-2xl xl:flex">
+            <div className="space-y-4">
+              <div className="flex items-center justify-between px-1">
+                <div className="flex items-center gap-2">
+                  <Users className="h-4 w-4 text-[#1BD96A]" />
+                  <span className="font-display text-sm font-bold text-white">
+                    Players
+                  </span>
+                </div>
+                <span className="rounded-full bg-white/[0.08] px-2 py-0.5 font-mono text-[11px] tabular-nums text-zinc-200">
+                  {activeServer.players.length}
+                </span>
+              </div>
+
+              <input
+                type="text"
+                value={playerFilter}
+                onChange={(e) => setPlayerFilter(e.target.value)}
+                placeholder="Search players..."
+                className="w-full rounded-xl bg-black/35 px-3 py-2 font-mono text-xs text-zinc-100 placeholder:text-zinc-500 focus:bg-black/50 focus:outline-none focus:ring-1 focus:ring-[#1BD96A]/50"
+              />
+
+              <div className="space-y-1.5">
+                <div className="px-1 font-mono text-[10px] uppercase tracking-wider text-zinc-500">
+                  Online — {filteredPlayers.length}
+                </div>
+
+                {filteredPlayers.length === 0 ? (
+                  <div className="rounded-xl bg-white/[0.03] px-3 py-6 text-center text-xs text-zinc-500">
+                    {activeServer.players.length === 0
+                      ? "No players online"
+                      : "No matches"}
+                  </div>
+                ) : (
+                  filteredPlayers.map((player) => (
+                    <div
+                      key={player}
+                      className="group rounded-xl bg-white/[0.04] p-2.5 transition hover:bg-white/[0.08]"
+                    >
+                      <div className="flex items-center gap-2.5">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={`https://mc-heads.net/avatar/${encodeURIComponent(player)}/32`}
+                          alt={player}
+                          className="h-7 w-7 shrink-0 rounded-md bg-black/40"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <div className="truncate font-mono text-xs font-semibold text-white">
+                            {player}
+                          </div>
+                          <div className="font-mono text-[10px] text-[#6EE7A8]">
+                            In game
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="mt-2 grid grid-cols-3 gap-1">
+                        <button
+                          type="button"
+                          disabled={playerBusy !== null}
+                          onClick={() => void handlePlayerAction(player, "op")}
+                          className="inline-flex items-center justify-center gap-1 rounded-lg bg-[#1BD96A]/15 py-1 font-mono text-[10px] text-[#6EE7A8] transition hover:bg-[#1BD96A]/25 disabled:opacity-50"
+                        >
+                          <Crown className="h-3 w-3" />
+                          OP
+                        </button>
+                        <button
+                          type="button"
+                          disabled={playerBusy !== null}
+                          onClick={() => void handlePlayerAction(player, "kick")}
+                          className="inline-flex items-center justify-center gap-1 rounded-lg bg-white/[0.06] py-1 font-mono text-[10px] text-zinc-200 transition hover:bg-white/[0.12] disabled:opacity-50"
+                        >
+                          <UserMinus className="h-3 w-3" />
+                          Kick
+                        </button>
+                        <button
+                          type="button"
+                          disabled={playerBusy !== null}
+                          onClick={() => void handlePlayerAction(player, "ban")}
+                          className="inline-flex items-center justify-center gap-1 rounded-lg bg-red-500/15 py-1 font-mono text-[10px] text-red-300 transition hover:bg-red-500/25 disabled:opacity-50"
+                        >
+                          <Ban className="h-3 w-3" />
+                          Ban
+                        </button>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              {playerMsg && (
+                <div className="rounded-xl bg-[#1BD96A]/15 px-3 py-2 font-mono text-[11px] text-[#6EE7A8]">
+                  Executed {playerMsg}
+                </div>
+              )}
+            </div>
+
+            {/* Host Footer */}
+            <div className="space-y-1.5 rounded-xl bg-white/[0.04] p-3 font-mono text-[11px] text-zinc-400">
+              <div className="flex items-center justify-between">
+                <span>Node</span>
+                <span className="text-zinc-200">{system?.hostname || "mc-host"}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span>Backend</span>
+                <span className="text-[#6EE7A8]">api.sim0nek.com</span>
+              </div>
+            </div>
+          </aside>
+        )}
       </div>
 
       <CreateServerModal
@@ -941,7 +1059,7 @@ export default function DashboardClient() {
         onCreated={(srv) => {
           setServers((prev) => [...prev, srv]);
           setSelectedId(srv.id);
-          setActiveTab("console");
+          setActiveTab("overview");
           void fetchOverview();
         }}
       />
