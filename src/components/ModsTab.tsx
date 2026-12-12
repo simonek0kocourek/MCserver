@@ -18,6 +18,7 @@ import {
   X,
 } from "lucide-react";
 import AnimatedContent from "@/components/reactbits/AnimatedContent";
+import ModDetailsModal, { type ModDetailsTarget } from "@/components/ModDetailsModal";
 import type {
   InstalledModItem,
   McServer,
@@ -52,6 +53,8 @@ export default function ModsTab({ server }: { server: McServer }) {
   const [includeOptional, setIncludeOptional] = useState(true);
   const [showSkipped, setShowSkipped] = useState(false);
   const [importingPack, setImportingPack] = useState(false);
+  const [uploadingJars, setUploadingJars] = useState(false);
+  const [detailsTarget, setDetailsTarget] = useState<ModDetailsTarget | null>(null);
 
   const isVanilla = server.software === "vanilla";
 
@@ -248,6 +251,62 @@ export default function ModsTab({ server }: { server: McServer }) {
     }
   }
 
+  async function handleUploadLocalJars(fileList: FileList | null) {
+    if (!fileList || fileList.length === 0) return;
+    const jars = Array.from(fileList).filter((f) =>
+      f.name.toLowerCase().endsWith(".jar")
+    );
+    if (jars.length === 0) {
+      setFeedback({ type: "err", text: "Please select one or more .jar files." });
+      return;
+    }
+
+    setUploadingJars(true);
+    setFeedback(null);
+    try {
+      const tokRes = await fetch("/api/panel/upload-token", { cache: "no-store" });
+      if (!tokRes.ok) throw new Error("Failed to authorize upload");
+      const { apiUrl, token } = (await tokRes.json()) as {
+        apiUrl: string;
+        token: string;
+      };
+
+      const fd = new FormData();
+      for (const f of jars) {
+        fd.append("files", f);
+      }
+
+      const res = await fetch(
+        `${apiUrl}/api/servers/${encodeURIComponent(server.id)}/mods/upload`,
+        {
+          method: "POST",
+          headers: { Authorization: `Bearer ${token}` },
+          body: fd,
+        }
+      );
+      const data = (await res.json()) as {
+        uploaded?: string[];
+        folder?: string;
+        error?: string;
+      };
+      if (!res.ok) throw new Error(data.error || "Upload failed");
+      const count = data.uploaded?.length || jars.length;
+      setFeedback({
+        type: "ok",
+        text: `Uploaded ${count} JAR file${count > 1 ? "s" : ""} from PC into /${data.folder || folderName}. Restart server to load.`,
+      });
+      await loadInstalled();
+      setSubTab("installed");
+    } catch (err) {
+      setFeedback({
+        type: "err",
+        text: err instanceof Error ? err.message : "Upload failed",
+      });
+    } finally {
+      setUploadingJars(false);
+    }
+  }
+
   async function handleImportIntoExistingServer() {
     if (!mrpackFile) return;
     setImportingPack(true);
@@ -352,12 +411,33 @@ export default function ModsTab({ server }: { server: McServer }) {
           </button>
         </div>
 
-        <div className="font-mono text-xs text-zinc-400">
-          Target:{" "}
-          <span className="text-[#6EE7A8]">
-            {server.software} {server.mcVersion}
-          </span>{" "}
-          &rarr; /{folderName}
+        <div className="flex flex-wrap items-center gap-3">
+          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-white/[0.08] px-3.5 py-2 font-display text-xs font-semibold text-[#E2E8F0] transition hover:bg-white/[0.15] hover:text-white">
+            <input
+              type="file"
+              accept=".jar"
+              multiple
+              disabled={uploadingJars}
+              className="hidden"
+              onChange={(e) => {
+                void handleUploadLocalJars(e.target.files);
+                e.target.value = "";
+              }}
+            />
+            {uploadingJars ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin text-[#1BD96A]" />
+            ) : (
+              <Upload className="h-3.5 w-3.5 text-[#1BD96A]" />
+            )}
+            {uploadingJars ? "Uploading..." : "Upload .jar from PC"}
+          </label>
+          <div className="font-mono text-xs text-zinc-400">
+            Target:{" "}
+            <span className="text-[#6EE7A8]">
+              {server.software} {server.mcVersion}
+            </span>{" "}
+            &rarr; /{folderName}
+          </div>
         </div>
       </div>
 
@@ -422,23 +502,46 @@ export default function ModsTab({ server }: { server: McServer }) {
                 return (
                   <div key={hit.projectId} className="mc-panel-glass flex flex-col justify-between rounded-2xl p-4">
                     <div className="flex gap-3.5">
-                      {hit.iconUrl ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={hit.iconUrl}
-                          alt={hit.title}
-                          className="h-12 w-12 shrink-0 rounded-xl border border-white/[0.08] bg-[#111317] object-cover"
-                        />
-                      ) : (
-                        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-[#16181C] text-zinc-500">
-                          <Package className="h-5 w-5" />
-                        </div>
-                      )}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setDetailsTarget({
+                            projectId: hit.projectId,
+                            title: hit.title,
+                            iconUrl: hit.iconUrl,
+                          })
+                        }
+                        title={`View ${hit.title} details & compatible versions`}
+                        className="shrink-0 transition hover:opacity-85"
+                      >
+                        {hit.iconUrl ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={hit.iconUrl}
+                            alt={hit.title}
+                            className="h-12 w-12 rounded-xl border border-white/[0.08] bg-[#111317] object-cover"
+                          />
+                        ) : (
+                          <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-white/[0.08] bg-[#16181C] text-zinc-500">
+                            <Package className="h-5 w-5" />
+                          </div>
+                        )}
+                      </button>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-start justify-between gap-2">
-                          <h4 className="truncate font-display text-sm font-bold text-white">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setDetailsTarget({
+                                projectId: hit.projectId,
+                                title: hit.title,
+                                iconUrl: hit.iconUrl,
+                              })
+                            }
+                            className="truncate text-left font-display text-sm font-bold text-white transition hover:text-[#6EE7A8]"
+                          >
                             {hit.title}
-                          </h4>
+                          </button>
                           <span className="shrink-0 font-mono text-[11px] text-zinc-400">
                             {(hit.downloads / 1000).toFixed(0)}k dl
                           </span>
@@ -543,27 +646,50 @@ export default function ModsTab({ server }: { server: McServer }) {
                       className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 transition hover:bg-white/[0.03]"
                     >
                       <div className="flex min-w-0 items-center gap-3">
-                        {item.iconUrl ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
-                            src={item.iconUrl}
-                            alt={item.title}
-                            className="h-10 w-10 shrink-0 rounded-xl border border-white/[0.1] bg-[#111317] object-cover"
-                          />
-                        ) : (
-                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-[#16181C] text-[#9AA6B8]">
-                            <Package className="h-4 w-4" />
-                          </div>
-                        )}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setDetailsTarget({
+                              projectId: item.projectId,
+                              title: item.title,
+                              iconUrl: item.iconUrl,
+                              fileName: item.fileName,
+                            })
+                          }
+                          title={`View ${item.title} details & versions`}
+                          className="shrink-0 transition hover:opacity-85"
+                        >
+                          {item.iconUrl ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={item.iconUrl}
+                              alt={item.title}
+                              className="h-10 w-10 rounded-xl border border-white/[0.1] bg-[#111317] object-cover"
+                            />
+                          ) : (
+                            <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/[0.08] bg-[#16181C] text-[#9AA6B8]">
+                              <Package className="h-4 w-4" />
+                            </div>
+                          )}
+                        </button>
                         <div className="min-w-0">
                           <div className="flex items-center gap-2">
-                            <span
-                              className={`truncate font-display text-sm font-semibold ${
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setDetailsTarget({
+                                  projectId: item.projectId,
+                                  title: item.title,
+                                  iconUrl: item.iconUrl,
+                                  fileName: item.fileName,
+                                })
+                              }
+                              className={`truncate text-left font-display text-sm font-semibold transition hover:text-[#6EE7A8] ${
                                 item.enabled ? "text-white" : "text-zinc-500 line-through"
                               }`}
                             >
                               {item.title}
-                            </span>
+                            </button>
                             {item.versionNumber && (
                               <span className="rounded-md bg-white/[0.07] px-2 py-0.5 font-mono text-[10px] text-[#CBD5E1]">
                                 {item.versionNumber}
@@ -785,6 +911,17 @@ export default function ModsTab({ server }: { server: McServer }) {
           )}
         </div>
       )}
+
+      <ModDetailsModal
+        open={Boolean(detailsTarget)}
+        target={detailsTarget}
+        server={server}
+        onClose={() => setDetailsTarget(null)}
+        onInstalled={(msg) => {
+          setFeedback({ type: "ok", text: msg });
+          void loadInstalled();
+        }}
+      />
     </AnimatedContent>
   );
 }

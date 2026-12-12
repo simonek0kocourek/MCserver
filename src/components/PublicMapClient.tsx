@@ -27,11 +27,13 @@ interface PublicMapStatus {
   players: string[];
   playerCount: number;
   mapUrl: string;
+  biomeMapUrl?: string;
   mapReady: boolean;
 }
 
 export default function PublicMapClient({ isAdmin }: { isAdmin: boolean }) {
   const [data, setData] = useState<PublicMapStatus | null>(null);
+  const [mapMode, setMapMode] = useState<"3d" | "biomes">("3d");
   const [copied, setCopied] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
   const [iframeKey, setIframeKey] = useState(0);
@@ -137,7 +139,33 @@ export default function PublicMapClient({ isAdmin }: { isAdmin: boolean }) {
           </div>
 
           <div className="flex items-center gap-2">
-            {data?.mapReady && (
+            {/* Explored 3D World vs Seed Biome Map Toggle */}
+            <div className="inline-flex items-center rounded-full border border-white/[0.08] bg-[#0D1016]/85 p-1 backdrop-blur-md">
+              <button
+                type="button"
+                onClick={() => setMapMode("3d")}
+                className={`rounded-full px-3 py-1 font-display text-xs font-semibold transition ${
+                  mapMode === "3d"
+                    ? "bg-[#1BD96A]/25 text-[#86EFAC]"
+                    : "text-[#CBD5E1] hover:text-white"
+                }`}
+              >
+                3D Explored
+              </button>
+              <button
+                type="button"
+                onClick={() => setMapMode("biomes")}
+                className={`rounded-full px-3 py-1 font-display text-xs font-semibold transition ${
+                  mapMode === "biomes"
+                    ? "bg-[#1BD96A]/25 text-[#86EFAC]"
+                    : "text-[#CBD5E1] hover:text-white"
+                }`}
+              >
+                Biome Seed Map
+              </button>
+            </div>
+
+            {(data?.mapReady || mapMode === "biomes") && (
               <>
                 <button
                   type="button"
@@ -149,10 +177,10 @@ export default function PublicMapClient({ isAdmin }: { isAdmin: boolean }) {
                   <span className="hidden sm:inline">Refresh</span>
                 </button>
                 <a
-                  href={data.mapUrl}
+                  href={mapMode === "biomes" ? data?.biomeMapUrl || data?.mapUrl : data?.mapUrl}
                   target="_blank"
                   rel="noreferrer"
-                  title="Open raw BlueMap in new tab"
+                  title="Open map in new tab"
                   className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.08] px-3 py-2 font-mono text-xs text-[#E2E8F0] transition hover:bg-white/[0.15] hover:text-white"
                 >
                   <ExternalLink className="h-3.5 w-3.5" />
@@ -200,9 +228,17 @@ export default function PublicMapClient({ isAdmin }: { isAdmin: boolean }) {
                 Checking live server status...
               </p>
             </div>
+          ) : mapMode === "biomes" && data.biomeMapUrl ? (
+            <iframe
+              key={`biomes-${iframeKey}`}
+              src={data.biomeMapUrl}
+              title={`${data.name} Seed Biome Map`}
+              className="h-full w-full border-0 bg-[#0B0D12]"
+              allowFullScreen
+            />
           ) : data.online && data.mapReady ? (
             <iframe
-              key={iframeKey}
+              key={`3d-${iframeKey}`}
               src={data.mapUrl}
               title={`${data.name} Live 3D Map`}
               className="h-full w-full border-0 bg-[#0B0D12]"

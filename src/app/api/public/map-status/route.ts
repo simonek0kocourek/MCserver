@@ -50,7 +50,11 @@ export async function GET() {
       }
     }
 
-    // Strictly expose ONLY public server status, online players, and live map URL
+    const seed = process.env.NEXT_PUBLIC_WORLD_SEED || "6421885012968655639";
+    const mcVer = primary?.mcVersion || "1.21.1";
+    const biomeMapUrl = `https://mcseedmap.net/${encodeURIComponent(mcVer)}-Java/${encodeURIComponent(seed)}`;
+
+    // Strictly expose ONLY public server status, online players, and live map URLs
     return NextResponse.json({
       online: isRunning,
       starting: isStarting,
@@ -60,6 +64,7 @@ export async function GET() {
       players: isRunning ? primary?.players || [] : [],
       playerCount: isRunning ? (primary?.players || []).length : 0,
       mapUrl,
+      biomeMapUrl,
       mapReady,
     });
   } catch {

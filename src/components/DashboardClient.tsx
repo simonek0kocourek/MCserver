@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -39,6 +39,7 @@ import ConfigTab from "@/components/ConfigTab";
 import ConsoleTab from "@/components/ConsoleTab";
 import CrashInspectorModal from "@/components/CrashInspectorModal";
 import CreateServerModal from "@/components/CreateServerModal";
+import GeminiStrandsWidget from "@/components/GeminiStrandsWidget";
 import ModsTab from "@/components/ModsTab";
 import ServerIdentityModal, {
   renderMcMotdPreview,
@@ -126,6 +127,14 @@ export default function DashboardClient() {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
+  const tabBarRef = useRef<HTMLDivElement>(null);
+  const tabBtnRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const [pillStyle, setPillStyle] = useState<{
+    left: number;
+    width: number;
+    ready: boolean;
+  }>({ left: 0, width: 0, ready: false });
+
   const fetchOverview = useCallback(async () => {
     try {
       const res = await fetch("/api/panel/overview", { cache: "no-store" });
@@ -161,6 +170,22 @@ export default function DashboardClient() {
     () => servers.find((s) => s.id === selectedId) ?? null,
     [servers, selectedId]
   );
+
+  useLayoutEffect(() => {
+    const updatePill = () => {
+      const btn = tabBtnRefs.current[activeTab];
+      const container = tabBarRef.current;
+      if (!btn || !container) return;
+      setPillStyle({
+        left: btn.offsetLeft,
+        width: btn.offsetWidth,
+        ready: true,
+      });
+    };
+    updatePill();
+    window.addEventListener("resize", updatePill, { passive: true });
+    return () => window.removeEventListener("resize", updatePill);
+  }, [activeTab, activeServer?.software, activeServer?.id]);
 
   useEffect(() => {
     if (activeServer) {
@@ -735,19 +760,35 @@ export default function DashboardClient() {
                     saturation={1}
                     renderer="auto"
                   >
-                    <div className="flex h-full items-center gap-1 px-2">
+                    <div
+                      ref={tabBarRef}
+                      className="relative flex h-full items-center gap-1 px-2"
+                    >
+                      {/* Animated sliding active tab pill */}
+                      <div
+                        aria-hidden="true"
+                        style={{
+                          transform: `translate3d(${pillStyle.left}px, 0, 0)`,
+                          width: `${pillStyle.width}px`,
+                          opacity: pillStyle.ready ? 1 : 0,
+                        }}
+                        className="pointer-events-none absolute top-2 bottom-2 left-0 rounded-full bg-[#1BD96A]/25 shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_0_18px_rgba(27,217,106,0.2)] transition-[transform,width,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                      />
                       {navTabs.map((tab) => {
                         const Icon = tab.icon;
                         const active = activeTab === tab.id;
                         return (
                           <button
                             key={tab.id}
+                            ref={(el) => {
+                              tabBtnRefs.current[tab.id] = el;
+                            }}
                             type="button"
                             onClick={() => setActiveTab(tab.id)}
-                            className={`inline-flex items-center gap-2 rounded-full px-4 py-2 font-display text-xs font-semibold transition ${
+                            className={`relative z-10 inline-flex items-center gap-2 rounded-full px-4 py-2 font-display text-xs font-semibold transition-colors duration-200 ${
                               active
-                                ? "bg-[#1BD96A]/25 text-[#86EFAC] shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]"
-                                : "text-[#E2E8F0] drop-shadow-[0_1px_4px_rgba(0,0,0,0.75)] hover:bg-white/[0.08] hover:text-white"
+                                ? "text-[#86EFAC]"
+                                : "text-[#E2E8F0] drop-shadow-[0_1px_4px_rgba(0,0,0,0.75)] hover:text-white"
                             }`}
                           >
                             <Icon className="h-3.5 w-3.5" />
@@ -757,7 +798,7 @@ export default function DashboardClient() {
                       })}
                       <Link
                         href="/map"
-                        className="inline-flex items-center gap-2 rounded-full px-4 py-2 font-display text-xs font-semibold text-[#E2E8F0] drop-shadow-[0_1px_4px_rgba(0,0,0,0.75)] transition hover:bg-white/[0.08] hover:text-white"
+                        className="relative z-10 inline-flex items-center gap-2 rounded-full px-4 py-2 font-display text-xs font-semibold text-[#E2E8F0] drop-shadow-[0_1px_4px_rgba(0,0,0,0.75)] transition-colors duration-200 hover:bg-white/[0.08] hover:text-white"
                       >
                         <MapIcon className="h-3.5 w-3.5" />
                         Map
@@ -871,14 +912,6 @@ export default function DashboardClient() {
                             >
                               <Camera className="h-3.5 w-3.5 text-[#1BD96A]" />
                               Logo &amp; MOTD
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setCrashModalOpen(true)}
-                              className="inline-flex items-center gap-1.5 rounded-xl bg-white/[0.06] px-3.5 py-2 font-display text-xs font-semibold text-zinc-200 transition hover:bg-white/[0.12] hover:text-[#6EE7A8]"
-                            >
-                              <Sparkles className="h-3.5 w-3.5 text-[#1BD96A]" />
-                              Inspect Logs
                             </button>
                           </div>
 
@@ -1101,6 +1134,8 @@ export default function DashboardClient() {
           void fetchOverview();
         }}
       />
+
+      <GeminiStrandsWidget activeServer={activeServer} />
     </ClickSpark>
   );
 }
