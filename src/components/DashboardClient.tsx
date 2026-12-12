@@ -989,7 +989,7 @@ export default function DashboardClient() {
 
         {/* Right Online Players Rail (Modrinth App Style, visible on xl+) */}
         {activeServer && (
-          <aside className="sticky top-0 z-20 hidden h-screen w-64 shrink-0 flex-col justify-between border-l border-white/[0.08] bg-[#0B0D12]/82 p-4 backdrop-blur-2xl xl:flex">
+          <aside className="sticky top-0 z-20 hidden h-screen w-64 shrink-0 flex-col border-l border-white/[0.08] bg-[#0B0D12]/82 p-4 pb-24 backdrop-blur-2xl xl:flex">
             <div className="space-y-4">
               <div className="flex items-center justify-between px-1">
                 <div className="flex items-center gap-2">
@@ -1084,18 +1084,6 @@ export default function DashboardClient() {
                   Executed {playerMsg}
                 </div>
               )}
-            </div>
-
-            {/* Host Footer */}
-            <div className="space-y-1.5 rounded-xl bg-white/[0.04] p-3 font-mono text-[11px] text-zinc-400">
-              <div className="flex items-center justify-between">
-                <span>Node</span>
-                <span className="text-zinc-200">{system?.hostname || "mc-host"}</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span>Backend</span>
-                <span className="text-[#6EE7A8]">api.sim0nek.com</span>
-              </div>
             </div>
           </aside>
         )}

@@ -15,7 +15,6 @@ import {
   Users,
 } from "lucide-react";
 import BrandLogo from "@/components/BrandLogo";
-import AuroraShaderBg from "@/components/reactbits/AuroraShaderBg";
 import GlassSurface from "@/components/reactbits/GlassSurface";
 
 interface PublicMapStatus {
@@ -76,8 +75,16 @@ export default function PublicMapClient({ isAdmin }: { isAdmin: boolean }) {
     status === "online" ? "Online" : status === "starting" ? "Starting" : "Offline";
 
   return (
-    <div className="relative flex h-screen w-screen flex-col overflow-hidden bg-[#080A0D] text-[#ECF0F5]">
-      <AuroraShaderBg />
+    <div className="rb-fade-up relative flex h-screen w-screen flex-col overflow-hidden bg-[#080A0D] text-[#ECF0F5]">
+      {/* Lightweight CSS aurora glow so BlueMap's 3D WebGL gets 100% GPU with zero switch lag */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-0"
+        style={{
+          background:
+            "radial-gradient(ellipse 75% 55% at 85% 8%, rgba(27, 217, 106, 0.16), transparent 62%), radial-gradient(ellipse 65% 50% at 15% 88%, rgba(14, 165, 233, 0.12), transparent 60%), #080A0D",
+        }}
+      />
 
       {/* Top Floating Liquid Glass Header */}
       {!fullscreen && (

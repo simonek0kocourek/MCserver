@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { proxyAgentJson, requirePanelSession } from "@/lib/agent";
-import type { McServer } from "@/lib/types";
+import type { InstalledModItem, McServer } from "@/lib/types";
 
 const MODRINTH_API = "https://api.modrinth.com/v2";
 
@@ -20,22 +20,20 @@ export async function GET(
   if (unauthorized) return unauthorized;
 
   const { id, projectId } = await context.params;
-  const agentRes = await proxyAgentJson(
-    `/api/servers/${encodeURIComponent(id)}/mods/project/${encodeURIComponent(projectId)}`
-  );
-  if (agentRes.ok) {
-    return NextResponse.json(agentRes.data, { status: agentRes.status });
-  }
 
-  // Fallback directly to Modrinth API if mc-agent hasn't restarted yet
   try {
-    const srvRes = await proxyAgentJson<{ server?: McServer }>(
-      `/api/servers/${encodeURIComponent(id)}`
-    );
+    const [srvRes, installedRes] = await Promise.all([
+      proxyAgentJson<{ server?: McServer }>(`/api/servers/${encodeURIComponent(id)}`),
+      proxyAgentJson<{ items?: InstalledModItem[] }>(
+        `/api/servers/${encodeURIComponent(id)}/mods`
+      ),
+    ]);
+
     const server = srvRes.data?.server;
     if (!srvRes.ok || !server) {
       return NextResponse.json({ error: "Server not found" }, { status: 404 });
     }
+
     const loaders = getLoaders(server.software);
     const headers = {
       "User-Agent": "mc-panel/1.0 (https://panel.sim0nek.com)",
@@ -60,17 +58,32 @@ export async function GET(
     if (!projRes.ok) {
       return NextResponse.json({ error: "Modrinth project not found" }, { status: 404 });
     }
+
     const project = (await projRes.json()) as {
       id: string;
       slug: string;
       title: string;
       description?: string;
+      body?: string;
       icon_url?: string | null;
       downloads?: number;
       followers?: number;
       categories?: string[];
+      loaders?: string[];
       project_type?: string;
+      client_side?: string;
+      server_side?: string;
+      published?: string;
+      updated?: string;
+      license?: { id?: string; name?: string } | null;
+      gallery?: {
+        url: string;
+        featured?: boolean;
+        title?: string | null;
+        description?: string | null;
+      }[];
     };
+
     const versions = verRes.ok
       ? ((await verRes.json()) as {
           id: string;
@@ -79,9 +92,21 @@ export async function GET(
           version_type?: string;
           date_published?: string;
           downloads?: number;
+          changelog?: string | null;
           files?: { filename?: string; primary?: boolean }[];
         }[])
       : [];
+
+    const installedItems = installedRes.data?.items || [];
+    const installedForProject = installedItems.filter(
+      (i) => i.projectId === project.id
+    );
+    const installedFileNames = new Set(
+      installedForProject.map((i) => i.fileName.replace(/\.disabled$/, ""))
+    );
+    const installedVersionNums = new Set(
+      installedForProject.map((i) => i.versionNumber).filter(Boolean)
+    );
 
     const projectPath = project.project_type === "plugin" ? "plugin" : "mod";
     return NextResponse.json({
@@ -90,11 +115,24 @@ export async function GET(
         slug: project.slug,
         title: project.title,
         description: project.description || "",
+        body: project.body || "",
         iconUrl: project.icon_url || null,
         downloads: project.downloads || 0,
         followers: project.followers || 0,
         categories: project.categories || [],
+        loaders: project.loaders || [],
         projectType: project.project_type || "mod",
+        clientSide: project.client_side || "unknown",
+        serverSide: project.server_side || "unknown",
+        published: project.published || "",
+        updated: project.updated || "",
+        license: project.license?.name || project.license?.id || "All Rights Reserved",
+        gallery: (project.gallery || []).map((g) => ({
+          url: g.url,
+          featured: Boolean(g.featured),
+          title: g.title || "",
+          description: g.description || "",
+        })),
         modrinthUrl: `https://modrinth.com/${projectPath}/${project.slug || project.id}`,
       },
       compatibleVersions: versions.slice(0, 40).map((v) => {
@@ -102,6 +140,7 @@ export async function GET(
           v.files?.find((f) => f.primary && f.filename?.endsWith(".jar")) ||
           v.files?.find((f) => f.filename?.endsWith(".jar")) ||
           v.files?.[0];
+        const fn = primary?.filename || null;
         return {
           id: v.id,
           name: v.name || v.version_number,
@@ -109,8 +148,11 @@ export async function GET(
           versionType: v.version_type || "release",
           datePublished: v.date_published || "",
           downloads: v.downloads || 0,
-          fileName: primary?.filename || null,
-          installed: false,
+          changelog: v.changelog || "",
+          fileName: fn,
+          installed:
+            (fn ? installedFileNames.has(fn) : false) ||
+            installedVersionNums.has(v.version_number),
         };
       }),
     });

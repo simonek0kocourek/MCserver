@@ -76,6 +76,8 @@ export interface ModrinthHit {
   description: string;
   author: string;
   downloads: number;
+  follows?: number;
+  dateModified?: string;
   iconUrl: string | null;
   categories: string[];
   installed: boolean;

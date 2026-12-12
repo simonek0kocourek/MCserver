@@ -63,8 +63,27 @@ export default function GeminiStrandsWidget({
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const widgetRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const handleOutsideClick = (e: MouseEvent) => {
+      if (widgetRef.current && !widgetRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("mousedown", handleOutsideClick);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [open]);
 
   useEffect(() => {
     if (listRef.current) {
@@ -148,13 +167,17 @@ export default function GeminiStrandsWidget({
   }
 
   return (
-    <div className="fixed bottom-5 right-5 z-40 flex flex-col items-end gap-3">
-      {/* Compact Floating Gemini Chat Window */}
-      {open && (
-        <div
-          data-lenis-prevent
-          className="mc-panel-glass rb-fade-up flex h-[480px] w-[340px] flex-col overflow-hidden rounded-3xl shadow-2xl sm:w-[400px]"
-        >
+    <div ref={widgetRef} className="fixed bottom-5 right-5 z-40 flex flex-col items-end gap-3">
+      {/* Smoothly Expanding Floating Gemini Chat Window (Grows from small pill to full panel) */}
+      <div
+        data-lenis-prevent
+        aria-hidden={!open}
+        className={`mc-panel-glass flex h-[480px] w-[340px] origin-bottom-right flex-col overflow-hidden rounded-3xl shadow-2xl transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] sm:w-[400px] ${
+          open
+            ? "pointer-events-auto translate-y-0 scale-100 opacity-100"
+            : "pointer-events-none translate-y-4 scale-[0.22] opacity-0"
+        }`}
+      >
           {/* Header */}
           <div className="flex items-center justify-between border-b border-white/[0.08] px-4 py-3">
             <div className="flex items-center gap-2.5">
@@ -330,8 +353,7 @@ export default function GeminiStrandsWidget({
               <Send className="h-4 w-4" />
             </button>
           </div>
-        </div>
-      )}
+      </div>
 
       {/* React Bits Strands Frosted Glass Orb Trigger */}
       <button

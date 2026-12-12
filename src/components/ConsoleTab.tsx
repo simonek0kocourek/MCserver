@@ -3,8 +3,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Eraser,
-  Maximize2,
-  Minimize2,
   Search,
   Send,
 } from "lucide-react";
@@ -131,7 +129,6 @@ export default function ConsoleTab({
   const [autoScroll, setAutoScroll] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [levelFilter, setLevelFilter] = useState<LogLevelFilter>("all");
-  const [expanded, setExpanded] = useState(false);
   const [cmdError, setCmdError] = useState<string | null>(null);
 
   const wsRef = useRef<WebSocket | null>(null);
@@ -288,7 +285,7 @@ export default function ConsoleTab({
   const canSendCommands = server.status === "running" || server.status === "starting";
 
   return (
-    <AnimatedContent className={expanded ? "fixed inset-4 z-40" : ""}>
+    <AnimatedContent>
       <div className="mc-panel-glass flex h-full flex-col overflow-hidden rounded-2xl">
         {/* Clean Modrinth Console Header */}
         <div className="space-y-3 border-b border-white/[0.06] px-5 py-4">
@@ -381,19 +378,6 @@ export default function ConsoleTab({
                 <Eraser className="h-3.5 w-3.5" />
                 Clear
               </button>
-
-              <button
-                type="button"
-                onClick={() => setExpanded((v) => !v)}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-white/[0.05] px-2.5 py-1.5 font-mono text-[11px] text-zinc-300 transition hover:bg-white/[0.1] hover:text-white"
-              >
-                {expanded ? (
-                  <Minimize2 className="h-3.5 w-3.5" />
-                ) : (
-                  <Maximize2 className="h-3.5 w-3.5" />
-                )}
-                {expanded ? "Exit" : "Expand"}
-              </button>
             </div>
           </div>
         </div>
@@ -401,11 +385,8 @@ export default function ConsoleTab({
         {/* Super Clean Formatted Monospace Stream */}
         <div
           ref={scrollRef}
-          className={`overflow-y-auto bg-[#0A0C10]/75 px-5 py-3 font-mono text-[12.5px] leading-6 ${
-            expanded
-              ? "h-[calc(100vh-205px)]"
-              : "h-[calc(100vh-445px)] min-h-[430px]"
-          }`}
+          data-lenis-prevent
+          className="h-[calc(100vh-445px)] min-h-[430px] overflow-y-auto bg-[#0A0C10]/75 px-5 py-3 font-mono text-[12.5px] leading-6"
         >
           {parsedAndFiltered.length === 0 ? (
             <div className="flex h-full items-center justify-center text-sm text-zinc-500">
