@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
@@ -16,6 +17,7 @@ import {
   Link2,
   Loader2,
   LogOut,
+  Map as MapIcon,
   Menu,
   Package,
   Pencil,
@@ -753,6 +755,13 @@ export default function DashboardClient() {
                           </button>
                         );
                       })}
+                      <Link
+                        href="/map"
+                        className="inline-flex items-center gap-2 rounded-full px-4 py-2 font-display text-xs font-semibold text-[#E2E8F0] drop-shadow-[0_1px_4px_rgba(0,0,0,0.75)] transition hover:bg-white/[0.08] hover:text-white"
+                      >
+                        <MapIcon className="h-3.5 w-3.5" />
+                        Map
+                      </Link>
                     </div>
                   </GlassSurface>
                 </div>
